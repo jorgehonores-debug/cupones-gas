@@ -251,7 +251,7 @@ function api(ruta, opciones) {
       url += '&' + k + '=' + encodeURIComponent(params[k] == null ? '' : params[k]);
     });
     var tag = document.createElement('script');
-    var reloj = setTimeout(function () { limpiar(); rechazar(new Error('timeout')); }, 25000);
+    var reloj = setTimeout(function () { limpiar(); rechazar(new Error('timeout')); }, 45000);
     function limpiar() {
       clearTimeout(reloj);
       try { delete window[nombre]; } catch (e) { window[nombre] = null; }
@@ -518,4 +518,5 @@ timer = setInterval(function () {
 </script>
 </body>
 </html>
+
 
