@@ -131,7 +131,7 @@ async def consultar_cupon(pg, codigo: str) -> str:
 async def sincronizar(solo_disponibles: bool, limite: int | None, manual: bool) -> int:
     datos = api_get("list")
     if not datos.get("ok"):
-        digo("Error leyendo lista:", datos, file=sys.stderr)
+        digo(f"Error leyendo lista: {datos}")
         return 1
 
     cupones = datos.get("cupones", [])
@@ -158,11 +158,17 @@ async def sincronizar(solo_disponibles: bool, limite: int | None, manual: bool) 
         await pg.wait_for_selector("#btnEnviar", timeout=30000)
 
         resueltos = 0
+        fallos_seguidos = 0
         for idx, c in enumerate(cupones, 1):
             codigo = c["codigo"]
             if not await resolver_captcha(pg):
-                digo("  no se pudo habilitar Consultar; se corta aqui.", file=sys.stderr)
-                break
+                fallos_seguidos += 1
+                digo(f"[{idx}/{len(cupones)}] {codigo} -> sin captcha, se salta")
+                if fallos_seguidos >= 3:
+                    digo("  tres fallos seguidos de captcha; se corta aqui.")
+                    break
+                continue
+            fallos_seguidos = 0
             estado = await consultar_cupon(pg, codigo)
             res = api_post("lipigas", {"codigo": codigo, "estado": estado})
             resueltos += 1 if res.get("ok") else 0
