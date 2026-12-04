@@ -185,6 +185,9 @@
 // ---------- configuración ----------
 var API = 'https://script.google.com/macros/s/AKfycbzVnDfBQ37QOxAfA3DH_seBPfouXeCTsbP8GGnnm3zo2RlDtKAyv5YivZiePulcbm6-vQ/exec';
 var TOKEN = '0e76022cdb7441a89add0318';
+// Apps Script responde por la sesión de Google del navegador: se fija la cuenta
+// dueña del despliegue para que no dependa de con cuál esté abierto.
+var AUTHUSER = 'jorge.honores@recupac.cl';
 var POLL_MS = 20000;
 
 // ---------- estado ----------
@@ -242,7 +245,8 @@ function api(ruta, opciones) {
   if (op.codigo) params.c = op.codigo;
   return new Promise(function (resolver, rechazar) {
     var nombre = 'cbCupones' + (++_seq);
-    var url = API + '?r=' + encodeURIComponent(ruta) + '&k=' + encodeURIComponent(TOKEN) + '&cb=' + nombre;
+    var url = API + '?r=' + encodeURIComponent(ruta) + '&k=' + encodeURIComponent(TOKEN) + '&cb=' + nombre +
+      '&authuser=' + encodeURIComponent(AUTHUSER);
     Object.keys(params).forEach(function (k) {
       url += '&' + k + '=' + encodeURIComponent(params[k] == null ? '' : params[k]);
     });
