@@ -99,12 +99,12 @@ test('escapa HTML en los datos que vienen de la planilla', () => {
 
 test('la API lee y escribe por JSONP, sin CORS', async () => {
   const { api, guiones } = cargar();
-  const promesa = api.api('usar', { opciones: 1, params: { c: '3444946568', grua: '7001384' } });
+  const promesa = api.api('usar', { opciones: 1, params: { cod: '3444946568', grua: '7001384' } });
   assert.equal(guiones.length, 1);
   const src = guiones[0].src;
   assert.match(src, /[?&]r=usar(&|$)/);
   assert.match(src, /[?&]k=/);
-  assert.match(src, /[?&]c=3444946568/);
+  assert.match(src, /[?&]cod=3444946568/);
   const nombre = src.match(/[?&]cb=([A-Za-z0-9_]+)/)[1];
   assert.equal(typeof api.window[nombre], 'function');
   api.window[nombre]({ ok: true });
@@ -124,3 +124,4 @@ test('la URL de la API está configurada', () => {
   assert.doesNotMatch(html, /PEGAR_TOKEN/, 'falta el token');
   assert.match(html, /https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/);
 });
+

@@ -206,7 +206,7 @@ function listar_(e) {
 
 function cupon_(e) {
   inicializar_();
-  var codigo = normalizarCodigo_(e.parameter.codigo || e.parameter.c);
+  var codigo = normalizarCodigo_(e.parameter.codigo || e.parameter.cod);
   var sh = hoja_(HOJA);
   var fila = indiceCodigos_(sh)[codigo];
   if (!fila) { return falla_('no_encontrado', 'Ese cupón no está en la lista.', { codigo: codigo }); }
@@ -334,12 +334,12 @@ function doGet(e) {
   if (r === 'cupon') { return cupon_(e); }
   if (r === 'usar') {
     return marcarUsado_({
-      codigo: e.parameter.codigo || e.parameter.c, grua: e.parameter.grua,
+      codigo: e.parameter.codigo || e.parameter.cod, grua: e.parameter.grua,
       sector: e.parameter.sector, quien: e.parameter.quien
     });
   }
   if (r === 'liberar') {
-    return liberar_({ codigo: e.parameter.codigo || e.parameter.c, motivo: e.parameter.motivo, quien: e.parameter.quien });
+    return liberar_({ codigo: e.parameter.codigo || e.parameter.cod, motivo: e.parameter.motivo, quien: e.parameter.quien });
   }
   if (r === 'meta') { inicializar_(); return json_({ ok: true, maestro: leerMaestro_() }); }
   if (r === 'reiniciar') {
@@ -360,3 +360,4 @@ function doPost(e) {
   if (r === 'lipigas') { return guardarLipigas_(cuerpo); }
   return falla_('ruta', 'Ruta desconocida: ' + r);
 }
+

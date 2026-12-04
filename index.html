@@ -242,7 +242,7 @@ var _seq = 0;
 function api(ruta, opciones) {
   var op = opciones || {};
   var params = op.params || {};
-  if (op.codigo) params.c = op.codigo;
+  if (op.codigo) params.cod = op.codigo;
   return new Promise(function (resolver, rechazar) {
     var nombre = 'cbCupones' + (++_seq);
     var url = API + '?r=' + encodeURIComponent(ruta) + '&k=' + encodeURIComponent(TOKEN) + '&cb=' + nombre +
@@ -412,7 +412,7 @@ function marcarUsado() {
   btn.disabled = true;
   btn.textContent = 'Guardando…';
 
-  api('usar', { params: { c: c.codigo, grua: grua, sector: sector, quien: quien } }).then(function (d) {
+  api('usar', { params: { cod: c.codigo, grua: grua, sector: sector, quien: quien } }).then(function (d) {
     if (!d.ok) {
       aviso('error', d.error || 'No se pudo marcar.');
       btn.disabled = false;
@@ -438,7 +438,7 @@ function liberar() {
   if (!c) return;
   var motivo = prompt('Motivo para liberar el cupón (opcional):', '');
   if (motivo === null) return;
-  api('liberar', { params: { c: c.codigo, motivo: motivo, quien: localStorage.getItem('quien') || '' } })
+  api('liberar', { params: { cod: c.codigo, motivo: motivo, quien: localStorage.getItem('quien') || '' } })
     .then(function (d) {
       if (!d.ok) { aviso('error', d.error || 'No se pudo liberar.'); return; }
       cerrarHojas();
@@ -518,3 +518,4 @@ timer = setInterval(function () {
 </script>
 </body>
 </html>
+
