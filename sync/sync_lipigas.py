@@ -40,7 +40,8 @@ _log_path: Path | None = None
 
 
 def digo(texto: str) -> None:
-    print(texto, flush=True)
+    if sys.stdout is not None:
+        print(texto, flush=True)
     if _log_path:
         try:
             with _log_path.open("a", encoding="utf-8") as f:
