@@ -77,8 +77,15 @@ function normalizarCodigo_(v) {
   return m ? m[1] : s;
 }
 
+var _CB = '';
+
 function json_(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+  var s = JSON.stringify(obj);
+  if (_CB) {
+    return ContentService.createTextOutput(_CB + '(' + s + ')')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.JSON);
 }
 
 function falla_(codigo, mensaje, extra) {
@@ -318,6 +325,8 @@ function anotarMov_(fecha, codigo, accion, grua, sector, quien) {
 
 function doGet(e) {
   var r = texto_(e.parameter.r) || 'list';
+  var cb = texto_(e.parameter.cb);
+  _CB = /^[A-Za-z_][A-Za-z0-9_]*$/.test(cb) ? cb : '';
   if (r === 'ping') { return json_({ ok: true, version: 'v1' }); }
   if (r === 'token') { return json_({ ok: true, token: token_() }); }
   if (!requiereToken_(e)) { return falla_('token', 'Token inválido.'); }

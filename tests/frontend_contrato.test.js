@@ -26,18 +26,16 @@ function cargar() {
   assert.ok(codigo, 'no encontré el script de la app');
 
   const nodos = {};
-  const llamadas = [];
+  const guiones = [];
   const sandbox = {
     console,
     localStorage: { store: {}, getItem(k) { return this.store[k] ?? null; }, setItem(k, v) { this.store[k] = String(v); } },
     setInterval: () => 0,
-    setTimeout: () => 0,
-    fetch: (url, conf) => {
-      llamadas.push({ url, conf });
-      return Promise.resolve({ json: () => Promise.resolve({ ok: true, resumen: {}, cupones: [] }) });
-    },
+    setTimeout: () => 1,
+    clearTimeout: () => 0,
     document: {
       hidden: false,
+      head: { appendChild(nodo) { guiones.push(nodo); } },
       getElementById(id) { return (nodos[id] = nodos[id] || elemento()); },
       querySelectorAll() { return []; },
       createElement() { return elemento(); },
@@ -49,7 +47,15 @@ function cargar() {
   };
   vm.createContext(sandbox);
   vm.runInContext(codigo, sandbox, { filename: 'index.html' });
-  return { api: sandbox, llamadas };
+  // resuelve las llamadas del arranque para no dejar promesas colgadas
+  guiones.slice().forEach((g) => {
+    const n = (g.src || '').match(/[?&]cb=([A-Za-z0-9_]+)/);
+    if (n && typeof sandbox.window[n[1]] === 'function') {
+      sandbox.window[n[1]]({ ok: true, resumen: {}, cupones: [], maestro: { gruas: [], sectores: [] } });
+    }
+  });
+  guiones.length = 0;
+  return { api: sandbox, guiones, nodos };
 }
 
 test('normaliza el código leído de un QR aunque venga con espacios o URL', () => {
@@ -91,16 +97,25 @@ test('escapa HTML en los datos que vienen de la planilla', () => {
   assert.equal(api.esc('<b>a</b> & "c"'), '&lt;b&gt;a&lt;/b&gt; &amp; &quot;c&quot;');
 });
 
-test('la API usa GET para leer y POST text/plain para escribir', async () => {
-  const { api, llamadas } = cargar();
-  llamadas.length = 0;
-  await api.api('list');
-  await api.api('usar', { body: { codigo: '3444946568', grua: 'G' } });
-  assert.equal(llamadas[0].conf.method, 'GET');
-  assert.equal(llamadas[1].conf.method, 'POST');
-  assert.equal(llamadas[1].conf.headers['Content-Type'], 'text/plain;charset=utf-8');
-  assert.match(llamadas[1].url, /r=usar/);
-  assert.match(llamadas[1].url, /k=/);
+test('la API lee y escribe por JSONP, sin CORS', async () => {
+  const { api, guiones } = cargar();
+  const promesa = api.api('usar', { opciones: 1, params: { c: '3444946568', grua: '7001384' } });
+  assert.equal(guiones.length, 1);
+  const src = guiones[0].src;
+  assert.match(src, /[?&]r=usar(&|$)/);
+  assert.match(src, /[?&]k=/);
+  assert.match(src, /[?&]c=3444946568/);
+  const nombre = src.match(/[?&]cb=([A-Za-z0-9_]+)/)[1];
+  assert.equal(typeof api.window[nombre], 'function');
+  api.window[nombre]({ ok: true });
+  assert.deepEqual(await promesa, { ok: true });
+});
+
+test('rechaza cuando el script no carga', async () => {
+  const { api, guiones } = cargar();
+  const promesa = api.api('list');
+  guiones[0].onerror();
+  await assert.rejects(promesa, /red/);
 });
 
 test('la URL de la API está configurada', () => {

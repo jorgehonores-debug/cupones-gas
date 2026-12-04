@@ -234,16 +234,30 @@ function ordenar(lista) {
 }
 
 // ---------- API ----------
+// Apps Script no responde CORS desde otro dominio, así que se usa JSONP.
+var _seq = 0;
 function api(ruta, opciones) {
   var op = opciones || {};
-  var url = API + '?r=' + encodeURIComponent(ruta) + '&k=' + encodeURIComponent(TOKEN);
-  if (op.codigo) url += '&codigo=' + encodeURIComponent(op.codigo);
-  var conf = { method: op.body ? 'POST' : 'GET', cache: 'no-store' };
-  if (op.body) {
-    conf.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
-    conf.body = JSON.stringify(op.body);
-  }
-  return fetch(url, conf).then(function (r) { return r.json(); });
+  var params = op.params || {};
+  if (op.codigo) params.c = op.codigo;
+  return new Promise(function (resolver, rechazar) {
+    var nombre = 'cbCupones' + (++_seq);
+    var url = API + '?r=' + encodeURIComponent(ruta) + '&k=' + encodeURIComponent(TOKEN) + '&cb=' + nombre;
+    Object.keys(params).forEach(function (k) {
+      url += '&' + k + '=' + encodeURIComponent(params[k] == null ? '' : params[k]);
+    });
+    var tag = document.createElement('script');
+    var reloj = setTimeout(function () { limpiar(); rechazar(new Error('timeout')); }, 25000);
+    function limpiar() {
+      clearTimeout(reloj);
+      try { delete window[nombre]; } catch (e) { window[nombre] = null; }
+      if (tag.parentNode) { tag.parentNode.removeChild(tag); }
+    }
+    window[nombre] = function (d) { limpiar(); resolver(d); };
+    tag.onerror = function () { limpiar(); rechazar(new Error('red')); };
+    tag.src = url;
+    document.head.appendChild(tag);
+  });
 }
 
 function aviso(tipo, texto) {
@@ -394,7 +408,7 @@ function marcarUsado() {
   btn.disabled = true;
   btn.textContent = 'Guardando…';
 
-  api('usar', { body: { codigo: c.codigo, grua: grua, sector: sector, quien: quien } }).then(function (d) {
+  api('usar', { params: { c: c.codigo, grua: grua, sector: sector, quien: quien } }).then(function (d) {
     if (!d.ok) {
       aviso('error', d.error || 'No se pudo marcar.');
       btn.disabled = false;
@@ -420,7 +434,7 @@ function liberar() {
   if (!c) return;
   var motivo = prompt('Motivo para liberar el cupón (opcional):', '');
   if (motivo === null) return;
-  api('liberar', { body: { codigo: c.codigo, motivo: motivo, quien: localStorage.getItem('quien') || '' } })
+  api('liberar', { params: { c: c.codigo, motivo: motivo, quien: localStorage.getItem('quien') || '' } })
     .then(function (d) {
       if (!d.ok) { aviso('error', d.error || 'No se pudo liberar.'); return; }
       cerrarHojas();
