@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Cupones de gas · Grúas</title>
+<meta name="theme-color" content="#005c43">
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';document.head.appendChild(s)"></script>
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';document.head.appendChild(s)"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#005c43; --green-dark:#003e30; --lime:#c6e300;
+    --ink:#17392f; --muted:#668176; --line:#dce7e0; --paper:#f3f6f2;
+    --rojo:#b3261e; --rojo-suave:#fdecea; --ambar:#8a6100; --ambar-suave:#fff4d6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:'Poppins',Arial,sans-serif;background:var(--paper);color:var(--ink);
+    max-width:760px;margin:0 auto;padding:18px 16px 132px;font-size:16px;line-height:1.4;
+  }
+  header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--green);
+    border-radius:18px;color:#fff;margin-bottom:14px}
+  header img{height:40px;width:auto;border-radius:8px;background:#fff;padding:4px}
+  header .tit{flex:1;min-width:0}
+  header h1{font-size:1.05rem;font-weight:600;letter-spacing:.2px}
+  header p{font-size:.72rem;opacity:.85;margin-top:2px}
+  .chip-app{border:1px solid #ffffff55;border-radius:999px;padding:6px 10px;font-size:.62rem;
+    text-transform:uppercase;letter-spacing:.6px;white-space:nowrap}
+
+  .resumen{display:flex;gap:10px;margin-bottom:14px}
+  .caja{flex:1;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+  .caja b{display:block;font-size:1.5rem;font-weight:700;line-height:1.1}
+  .caja span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .caja.disp b{color:var(--green)}
+  .caja.usado b{color:var(--rojo)}
+
+  .barra{display:flex;gap:8px;margin-bottom:12px}
+  .barra input{flex:1;min-height:52px;border:1px solid var(--line);background:#fff;border-radius:14px;
+    padding:0 16px;font-family:inherit;font-size:1rem;color:var(--ink)}
+  .barra input:focus{outline:2px solid var(--lime);outline-offset:1px}
+  .btn-scan{background:var(--lime);color:var(--green-dark);border:0;border-radius:14px;
+    min-height:52px;padding:0 18px;font-family:inherit;font-weight:600;font-size:.85rem;cursor:pointer}
+  .btn-scan:active{transform:scale(.98)}
+
+  .aviso{border-radius:14px;padding:12px 14px;font-size:.82rem;margin-bottom:12px;display:none}
+  .aviso.on{display:block}
+  .aviso.error{background:var(--rojo-suave);color:var(--rojo)}
+  .aviso.info{background:var(--ambar-suave);color:var(--ambar)}
+
+  .grilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .cupon{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;
+    display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left;font-family:inherit;color:inherit}
+  .cupon:active{transform:scale(.99)}
+  .cupon .qr{width:100%;aspect-ratio:1;background:#fff;border-radius:10px;overflow:hidden}
+  .cupon .qr svg{width:100%;height:100%;display:block}
+  .cupon .cod{font-size:.92rem;font-weight:600;letter-spacing:1px;font-variant-numeric:tabular-nums}
+  .cupon .pie{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .cupon.usado{background:#fbfbf9;border-color:#e6ece7}
+  .cupon.usado .qr{opacity:.35}
+  .cupon.usado .cod{text-decoration:line-through;color:var(--muted)}
+
+  .estado{font-size:.6rem;font-weight:600;text-transform:uppercase;letter-spacing:.5px;
+    border-radius:999px;padding:4px 8px;white-space:nowrap}
+  .estado.DISPONIBLE{background:#e9f4ef;color:var(--green)}
+  .estado.USADO{background:var(--rojo-suave);color:var(--rojo)}
+  .estado.VENCIDO{background:#eee;color:#555}
+  .estado.REVISAR{background:var(--ambar-suave);color:var(--ambar)}
+
+  h2.sec{font-size:.78rem;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);
+    margin:20px 0 10px;font-weight:600}
+
+  .vacio{background:#fff;border:1px dashed var(--line);border-radius:16px;padding:26px;
+    text-align:center;color:var(--muted);font-size:.85rem}
+
+  .barra-accion{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#ffffffec;
+    backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+  .barra-accion .inner{max-width:760px;margin:0 auto;display:flex;gap:8px}
+  .tab{flex:1;min-height:52px;border-radius:14px;border:1px solid var(--line);background:#fff;
+    color:var(--muted);font-family:inherit;font-weight:600;font-size:.78rem;cursor:pointer}
+  .tab.on{background:var(--green);border-color:var(--green);color:#fff}
+
+  .hoja{position:fixed;inset:0;z-index:40;display:none;background:#0008}
+  .hoja.on{display:block}
+  .hoja .panel{position:absolute;left:0;right:0;bottom:0;max-height:94vh;overflow:auto;
+    background:var(--paper);border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom));
+    animation:sube .18s ease-out}
+  @keyframes sube{from{transform:translateY(16px);opacity:.7}to{transform:none;opacity:1}}
+  .hoja .cierra{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .hoja .cierra b{font-size:.72rem;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+  .hoja .x{border:0;background:#fff;border:1px solid var(--line);border-radius:999px;
+    width:38px;height:38px;font-size:1.1rem;cursor:pointer;color:var(--ink)}
+  .qr-grande{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;
+    display:flex;justify-content:center;margin-bottom:14px}
+  .qr-grande svg{width:min(62vw,240px);height:auto;display:block}
+  .cod-grande{font-size:1.6rem;font-weight:700;letter-spacing:3px;text-align:center;
+    font-variant-numeric:tabular-nums;margin-bottom:6px}
+  .meta{text-align:center;font-size:.78rem;color:var(--muted);margin-bottom:14px}
+
+  label.campo{display:block;font-size:.7rem;font-weight:600;text-transform:uppercase;
+    letter-spacing:.5px;color:var(--muted);margin:0 0 5px}
+  .campo-caja{margin-bottom:12px}
+  .campo-caja select,.campo-caja input{width:100%;min-height:50px;border:1px solid var(--line);
+    border-radius:12px;padding:0 14px;font-family:inherit;font-size:.95rem;background:#fff;color:var(--ink)}
+  .btn{width:100%;min-height:54px;border:0;border-radius:14px;font-family:inherit;font-weight:600;
+    font-size:.95rem;cursor:pointer;background:var(--green);color:#fff}
+  .btn:disabled{opacity:.55}
+  .btn.lima{background:var(--lime);color:var(--green-dark)}
+  .btn.plano{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .btn+.btn{margin-top:8px}
+
+  .usado-info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;
+    font-size:.82rem;margin-bottom:12px}
+  .usado-info b{display:block;font-size:.95rem;margin-bottom:2px}
+
+  #lector{width:100%;border-radius:16px;overflow:hidden;background:#000}
+  #lector video{width:100%!important;height:auto!important}
+  .scan-nota{font-size:.78rem;color:var(--muted);text-align:center;margin:10px 0}
+
+  .pie-app{text-align:center;font-size:.68rem;color:var(--muted);margin-top:18px}
+  @media(min-width:620px){ .grilla{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))} }
+</style>
+</head>
+<body>
+
+<header>
+  <img src="logo.jpg" alt="Recupac">
+  <div class="tit">
+    <h1>Cupones de gas</h1>
+    <p>1 carga de 15 kg · grúas</p>
+  </div>
+  <span class="chip-app" id="chipTotal">—</span>
+</header>
+
+<div class="resumen">
+  <div class="caja disp"><b id="nDisp">—</b><span>Disponibles</span></div>
+  <div class="caja usado"><b id="nUsado">—</b><span>Usados</span></div>
+</div>
+
+<div class="aviso" id="aviso"></div>
+
+<div class="barra" id="barra-busqueda">
+  <input id="busca" type="text" inputmode="numeric" placeholder="Buscar cupón o escanear" autocomplete="off">
+  <button class="btn-scan" id="btnEscanear">Escanear</button>
+</div>
+
+<div id="vistaLista">
+  <h2 class="sec" id="tituloLista">Disponibles</h2>
+  <div class="grilla" id="grilla"></div>
+  <div class="vacio" id="vacioLista" style="display:none">No hay cupones para mostrar.</div>
+</div>
+
+<div id="vistaUsados" style="display:none">
+  <h2 class="sec">Cupones usados</h2>
+  <div class="grilla" id="grillaUsados"></div>
+  <div class="vacio" id="vacioUsados" style="display:none">Todavía nadie ha marcado un cupón.</div>
+</div>
+
+<div class="barra-accion">
+  <div class="inner">
+    <button class="tab on" id="tabLista">Disponibles</button>
+    <button class="tab" id="tabUsados">Usados</button>
+  </div>
+</div>
+
+<div class="hoja" id="hojaDetalle"><div class="panel">
+  <div class="cierra"><b>Detalle del cupón</b><button class="x" data-cierra>×</button></div>
+  <div id="detalleCuerpo"></div>
+</div></div>
+
+<div class="hoja" id="hojaEscaner"><div class="panel">
+  <div class="cierra"><b>Escanear cupón</b><button class="x" data-cierra>×</button></div>
+  <div id="lector"></div>
+  <p class="scan-nota">Apunta al QR del cupón.</p>
+  <button class="btn plano" id="btnCerrarScan">Cerrar</button>
+</div></div>
+
+<p class="pie-app">Planta San Bernardo · datos en línea</p>
+
+<script>
+'use strict';
+
+// ---------- configuración ----------
+var API = 'https://script.google.com/macros/s/AKfycbzVnDfBQ37QOxAfA3DH_seBPfouXeCTsbP8GGnnm3zo2RlDtKAyv5YivZiePulcbm6-vQ/exec';
+var TOKEN = '0e76022cdb7441a89add0318';
+var POLL_MS = 20000;
+
+// ---------- estado ----------
+var cupones = [];
+var maestro = { gruas: [], sectores: [] };
+var filtro = '';
+var vista = 'lista';
+var lector = null;
+var timer = null;
+var detalleActual = null;
+
+// ---------- utilidades puras (probadas) ----------
+function normalizaCodigo(v) {
+  var s = String(v == null ? '' : v).replace(/\s+/g, '');
+  var m = s.match(/(\d{10})/);
+  return m ? m[1] : s;
+}
+function esVencido(vence, hoy) {
+  if (!vence) return false;
+  var h = hoy || new Date().toISOString().slice(0, 10);
+  return String(vence) < h;
+}
+function etiquetaEstado(e) {
+  if (e === 'USADO') return 'Usado';
+  if (e === 'VENCIDO') return 'Vencido';
+  if (e === 'REVISAR') return 'Revisar';
+  return 'Disponible';
+}
+function fechaCorta(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function ordenar(lista) {
+  var peso = { DISPONIBLE: 0, REVISAR: 1, VENCIDO: 2, USADO: 3 };
+  return lista.slice().sort(function (a, b) {
+    var d = (peso[a.estado] || 0) - (peso[b.estado] || 0);
+    if (d !== 0) return d;
+    return String(a.codigo).localeCompare(String(b.codigo));
+  });
+}
+
+// ---------- API ----------
+function api(ruta, opciones) {
+  var op = opciones || {};
+  var url = API + '?r=' + encodeURIComponent(ruta) + '&k=' + encodeURIComponent(TOKEN);
+  if (op.codigo) url += '&codigo=' + encodeURIComponent(op.codigo);
+  var conf = { method: op.body ? 'POST' : 'GET', cache: 'no-store' };
+  if (op.body) {
+    conf.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
+    conf.body = JSON.stringify(op.body);
+  }
+  return fetch(url, conf).then(function (r) { return r.json(); });
+}
+
+function aviso(tipo, texto) {
+  var el = document.getElementById('aviso');
+  if (!texto) { el.className = 'aviso'; el.textContent = ''; return; }
+  el.className = 'aviso on ' + tipo;
+  el.textContent = texto;
+}
+
+// ---------- render ----------
+function qrSvg(codigo, tam) {
+  try {
+    var q = qrcode(0, 'M');
+    q.addData(codigo);
+    q.make();
+    return q.createSvgTag({ cellSize: 3, margin: 1, scalable: true });
+  } catch (e) { return ''; }
+}
+
+function tarjeta(c) {
+  var b = document.createElement('button');
+  b.className = 'cupon' + (c.estado === 'USADO' ? ' usado' : '');
+  b.type = 'button';
+  b.dataset.codigo = c.codigo;
+  b.innerHTML =
+    '<div class="qr">' + qrSvg(c.codigo) + '</div>' +
+    '<div class="cod">' + esc(c.codigo) + '</div>' +
+    '<div class="pie"><span class="estado ' + esc(c.estado) + '">' + etiquetaEstado(c.estado) + '</span></div>';
+  b.addEventListener('click', function () { abrirDetalle(c.codigo); });
+  return b;
+}
+
+function pintaLista() {
+  var cont = document.getElementById('grilla');
+  var usadosCont = document.getElementById('grillaUsados');
+  cont.replaceChildren();
+  usadosCont.replaceChildren();
+
+  var visibles = cupones.filter(function (c) {
+    return c.estado !== 'USADO' && (!filtro || c.codigo.indexOf(filtro) !== -1);
+  });
+  var usados = cupones.filter(function (c) {
+    return c.estado === 'USADO' && (!filtro || c.codigo.indexOf(filtro) !== -1);
+  });
+
+  ordenar(visibles).forEach(function (c) { cont.appendChild(tarjeta(c)); });
+  ordenar(usados).forEach(function (c) { usadosCont.appendChild(tarjeta(c)); });
+
+  document.getElementById('vacioLista').style.display = visibles.length ? 'none' : 'block';
+  document.getElementById('vacioUsados').style.display = usados.length ? 'none' : 'block';
+  document.getElementById('tituloLista').textContent = filtro ? 'Coincidencias' : 'Disponibles';
+}
+
+function pintaCabecera(resumen) {
+  document.getElementById('nDisp').textContent = resumen.disponibles;
+  document.getElementById('nUsado').textContent = resumen.usados;
+  document.getElementById('chipTotal').textContent = resumen.total + ' cupones';
+}
+
+// ---------- carga ----------
+function cargar(silencioso) {
+  return api('list').then(function (d) {
+    if (!d.ok) { aviso('error', d.error || 'No se pudo leer la lista.'); return; }
+    cupones = d.cupones || [];
+    pintaCabecera(d.resumen || { total: 0, disponibles: 0, usados: 0 });
+    pintaLista();
+    if (silencioso) return;
+    aviso('info', 'Actualizado ' + new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }));
+    setTimeout(function () { aviso('', ''); }, 2500);
+  }).catch(function () {
+    aviso('error', 'Sin conexión. Reintentando…');
+  });
+}
+
+function cargarMaestro() {
+  return api('meta').then(function (d) {
+    if (d.ok && d.maestro) { maestro = d.maestro; }
+  }).catch(function () { });
+}
+
+// ---------- detalle ----------
+function abrirDetalle(codigo) {
+  var c = cupones.filter(function (x) { return x.codigo === codigo; })[0];
+  if (!c) return;
+  detalleActual = c;
+  var cuerpo = document.getElementById('detalleCuerpo');
+  var html = '';
+  html += '<div class="qr-grande">' + qrSvg(c.codigo) + '</div>';
+  html += '<div class="cod-grande">' + esc(c.codigo) + '</div>';
+  html += '<p class="meta">Vence ' + esc(c.vence.split('-').reverse().join('-')) + ' · factura ' + esc(c.factura) + '</p>';
+
+  if (c.estado === 'USADO') {
+    html += '<div class="usado-info"><b>Usado por ' + esc(c.usado_por || 'sin nombre') + '</b>' +
+      esc(c.grua || 'sin grúa') + (c.sector ? ' · ' + esc(c.sector) : '') + ' · ' + esc(fechaCorta(c.usado_en)) + '</div>';
+    if (c.nota) html += '<p class="meta">' + esc(c.nota) + '</p>';
+    html += '<button class="btn plano" id="btnLiberar">Liberar cupón</button>';
+  } else if (c.estado === 'VENCIDO') {
+    html += '<p class="meta">Cupón vencido el ' + esc(c.vence.split('-').reverse().join('-')) + '. No se puede canjear.</p>';
+  } else {
+    html += '<div class="campo-caja"><label class="campo" for="selGrua">Grúa</label>' +
+      '<select id="selGrua"><option value="">Elige la grúa</option>' +
+      maestro.gruas.map(function (g) { return '<option value="' + esc(g) + '">' + esc(g) + '</option>'; }).join('') +
+      '</select></div>';
+    html += '<div class="campo-caja"><label class="campo" for="selSector">Sector (opcional)</label>' +
+      '<select id="selSector"><option value="">Sin sector</option>' +
+      maestro.sectores.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('') +
+      '</select></div>';
+    html += '<div class="campo-caja"><label class="campo" for="inpQuien">Tu nombre</label>' +
+      '<input id="inpQuien" type="text" autocomplete="name" placeholder="Nombre y apellido" value="' + esc(localStorage.getItem('quien') || '') + '"></div>';
+    html += '<button class="btn" id="btnUsar">Marcar como usado</button>';
+  }
+
+  if (c.lipigas_estado) {
+    html += '<p class="meta">Lipigas: ' + esc(c.lipigas_estado) + '</p>';
+  }
+
+  cuerpo.innerHTML = html;
+  document.getElementById('hojaDetalle').classList.add('on');
+
+  var sel = document.getElementById('selGrua');
+  if (sel) {
+    var guardada = localStorage.getItem('grua') || '';
+    if (guardada) sel.value = guardada;
+  }
+  var bu = document.getElementById('btnUsar');
+  if (bu) bu.addEventListener('click', marcarUsado);
+  var bl = document.getElementById('btnLiberar');
+  if (bl) bl.addEventListener('click', liberar);
+}
+
+function cerrarHojas() {
+  document.getElementById('hojaDetalle').classList.remove('on');
+  document.getElementById('hojaEscaner').classList.remove('on');
+  detenerLector();
+}
+
+// ---------- acciones ----------
+function marcarUsado() {
+  var c = detalleActual;
+  if (!c) return;
+  var grua = document.getElementById('selGrua').value;
+  var sector = document.getElementById('selSector').value;
+  var quien = document.getElementById('inpQuien').value.trim();
+  if (!grua) { aviso('error', 'Elige la grúa antes de marcar.'); return; }
+  if (!quien) { aviso('error', 'Escribe tu nombre antes de marcar.'); return; }
+
+  var btn = document.getElementById('btnUsar');
+  btn.disabled = true;
+  btn.textContent = 'Guardando…';
+
+  api('usar', { body: { codigo: c.codigo, grua: grua, sector: sector, quien: quien } }).then(function (d) {
+    if (!d.ok) {
+      aviso('error', d.error || 'No se pudo marcar.');
+      btn.disabled = false;
+      btn.textContent = 'Marcar como usado';
+      if (d.codigo_error === 'ya_usado') { cargar(true); }
+      return;
+    }
+    localStorage.setItem('quien', quien);
+    localStorage.setItem('grua', grua);
+    aviso('info', 'Cupón ' + c.codigo + ' marcado como usado.');
+    setTimeout(function () { aviso('', ''); }, 3000);
+    cerrarHojas();
+    cargar(true);
+  }).catch(function () {
+    aviso('error', 'Sin conexión. No se guardó.');
+    btn.disabled = false;
+    btn.textContent = 'Marcar como usado';
+  });
+}
+
+function liberar() {
+  var c = detalleActual;
+  if (!c) return;
+  var motivo = prompt('Motivo para liberar el cupón (opcional):', '');
+  if (motivo === null) return;
+  api('liberar', { body: { codigo: c.codigo, motivo: motivo, quien: localStorage.getItem('quien') || '' } })
+    .then(function (d) {
+      if (!d.ok) { aviso('error', d.error || 'No se pudo liberar.'); return; }
+      cerrarHojas();
+      cargar(true);
+    }).catch(function () { aviso('error', 'Sin conexión. No se guardó.'); });
+}
+
+// ---------- escáner ----------
+function abrirEscaner() {
+  document.getElementById('hojaEscaner').classList.add('on');
+  if (!window.Html5Qrcode) { aviso('error', 'El escáner no cargó. Usa la búsqueda por número.'); return; }
+  lector = new Html5Qrcode('lector', { verbose: false });
+  var config = {
+    fps: 10,
+    qrbox: function (w, h) { var m = Math.floor(Math.min(w, h) * 0.7); return { width: m, height: m }; },
+    videoConstraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+  };
+  lector.start({ facingMode: 'environment' }, config, alLeer, function () { })
+    .catch(function () {
+      Html5Qrcode.getCameras().then(function (cams) {
+        if (!cams.length) { aviso('error', 'No se encontró cámara.'); return; }
+        lector.start(cams[0].id, config, alLeer, function () { });
+      }).catch(function () { aviso('error', 'No se pudo abrir la cámara.'); });
+    });
+}
+
+function alLeer(texto) {
+  var codigo = normalizaCodigo(texto);
+  detenerLector();
+  document.getElementById('hojaEscaner').classList.remove('on');
+  var c = cupones.filter(function (x) { return x.codigo === codigo; })[0];
+  if (c) { abrirDetalle(codigo); return; }
+  if (codigo.length === 10) {
+    aviso('info', 'Buscando ' + codigo + ' en Lipigas…');
+    api('cupon', { codigo: codigo }).then(function (d) {
+      if (d.ok) { cupones.push(d.cupon); abrirDetalle(codigo); aviso('', ''); }
+      else { aviso('error', 'Ese cupón no está en la lista.'); }
+    }).catch(function () { aviso('error', 'Sin conexión.'); });
+  } else {
+    aviso('error', 'El QR leído no tiene un código de 10 dígitos.');
+  }
+}
+
+function detenerLector() {
+  if (!lector) return;
+  var l = lector; lector = null;
+  l.stop().then(function () { l.clear(); }).catch(function () { });
+}
+
+// ---------- arranque ----------
+document.getElementById('busca').addEventListener('input', function (e) {
+  filtro = normalizaCodigo(e.target.value);
+  pintaLista();
+});
+document.getElementById('btnEscanear').addEventListener('click', abrirEscaner);
+document.getElementById('btnCerrarScan').addEventListener('click', function () {
+  document.getElementById('hojaEscaner').classList.remove('on');
+  detenerLector();
+});
+document.getElementById('tabLista').addEventListener('click', function () { cambiarVista('lista'); });
+document.getElementById('tabUsados').addEventListener('click', function () { cambiarVista('usados'); });
+document.querySelectorAll('[data-cierra]').forEach(function (b) { b.addEventListener('click', cerrarHojas); });
+
+function cambiarVista(v) {
+  vista = v;
+  document.getElementById('vistaLista').style.display = v === 'lista' ? 'block' : 'none';
+  document.getElementById('vistaUsados').style.display = v === 'usados' ? 'block' : 'none';
+  document.getElementById('tabLista').classList.toggle('on', v === 'lista');
+  document.getElementById('tabUsados').classList.toggle('on', v === 'usados');
+}
+
+cargarMaestro();
+cargar();
+timer = setInterval(function () {
+  if (!document.hidden && !document.getElementById('hojaDetalle').classList.contains('on')) { cargar(true); }
+}, POLL_MS);
+</script>
+</body>
+</html>
