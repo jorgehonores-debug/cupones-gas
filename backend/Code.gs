@@ -313,7 +313,9 @@ function guardarLipigas_(cuerpo) {
 }
 
 function esCanjeado_(estado) {
-  return /canje|utiliz|usad|ocupad/i.test(texto_(estado));
+  var t = texto_(estado);
+  if (/habilitado para canjear|^DISPONIBLE\b/i.test(t)) { return false; }
+  return /ya fue canjead|canjead|utiliz|usad|ocupad|^CANJEADO\b/i.test(t);
 }
 
 function anotarMov_(fecha, codigo, accion, grua, sector, quien) {

@@ -125,9 +125,14 @@ async def consultar_cupon(pg, codigo: str) -> str | None:
         for _ in range(30):
             await asyncio.sleep(0.5)
             actual = await pg.inner_text("#MainContent_UpdatePanel1", timeout=15000)
+            if re.search(r"reCAPTCHA", actual, re.IGNORECASE):
+                return None
             if actual != previo and len(actual.strip()) > 10:
                 return extraer_estado(actual)
-        return extraer_estado(await pg.inner_text("#MainContent_UpdatePanel1", timeout=15000))
+        final = await pg.inner_text("#MainContent_UpdatePanel1", timeout=15000)
+        if re.search(r"reCAPTCHA", final, re.IGNORECASE):
+            return None
+        return extraer_estado(final)
     except Exception:
         return None
 

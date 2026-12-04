@@ -3,3 +3,64 @@
 [2/58] 3043652243 -> CANJEADO | Cupon YA FUE canjeado el 16.11.2026 C¾digo: 3043652243 Fecha de Consulta: 04/12 (api ok=True)
   captcha sin resolver (intento 1/3)
 [3/58] 0964358016 -> CANJEADO | Cupon YA FUE canjeado el 16.11.2026 C¾digo: 0964358016 Fecha de Consulta: 04/12 (api ok=True)
+  captcha sin resolver (intento 1/3)
+  captcha sin resolver (intento 2/3)
+[4/58] 1008024961 -> CANJEADO | Cupon YA FUE canjeado el 16.11.2026 C¾digo: 1008024961 Fecha de Consulta: 04/12 (api ok=True)
+  captcha sin resolver (intento 1/3)
+[5/58] 2079459942 -> CANJEADO | Cupon YA FUE canjeado el 16.11.2026 C¾digo: 2079459942 Fecha de Consulta: 04/12 (api ok=True)
+  captcha sin resolver (intento 1/3)
+[6/58] 2519183679 -> CANJEADO | Cupon YA FUE canjeado el 16.11.2026 C¾digo: 2519183679 Fecha de Consulta: 04/12 (api ok=True)
+  captcha sin resolver (intento 1/3)
+[7/58] 4041738076 -> CANJEADO | Cupon YA FUE canjeado el 16.11.2026 C¾digo: 4041738076 Fecha de Consulta: 04/12 (api ok=True)
+[8/58] 4145462605 -> CANJEADO | Cupon YA FUE canjeado el 20.11.2026 C¾digo: 4145462605 Fecha de Consulta: 04/12 (api ok=True)
+Traceback (most recent call last):
+  File "C:\Users\jhonores\repos\cupones-gas\sync\sync_lipigas.py", line 174, in <module>
+    res = api_post("lipigas", {"codigo": codigo, "estado": estado})
+             ^^^^^^
+  File "C:\Users\jhonores\repos\cupones-gas\sync\sync_lipigas.py", line 170, in main
+    break
+  File "C:\Users\jhonores\AppData\Local\Programs\Python\Python314\Lib\asyncio\runners.py", line 204, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "C:\Users\jhonores\AppData\Local\Programs\Python\Python314\Lib\asyncio\runners.py", line 127, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\jhonores\AppData\Local\Programs\Python\Python314\Lib\asyncio\base_events.py", line 719, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "C:\Users\jhonores\repos\cupones-gas\sync\sync_lipigas.py", line 153, in sincronizar
+    ctx = await p.chromium.launch_persistent_context(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jhonores\repos\cupones-gas\sync\sync_lipigas.py", line 112, in consultar_cupon
+    digo(f"  captcha sin resolver (intento {intento}/{intentos})")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jhonores\AppData\Local\SB_Hermes\venv\Lib\site-packages\playwright\async_api\_generated.py", line 18545, in inner_text
+    await self._impl_obj.inner_text(
+        selector=selector, strict=strict, timeout=to_milliseconds(timeout)
+    )
+  File "C:\Users\jhonores\AppData\Local\SB_Hermes\venv\Lib\site-packages\playwright\_impl\page.py", line 1357, in inner_text
+    return await self._main_frame.inner_text(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        selector=selector, strict=strict, timeout=timeout
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\jhonores\AppData\Local\SB_Hermes\venv\Lib\site-packages\playwright\_impl\frame.py", line 903, in inner_text
+    await self._channel.innerText(
+        selector=selector, strict=strict, timeout=self._timeout(timeout)
+    )
+  File "C:\Users\jhonores\AppData\Local\SB_Hermes\venv\Lib\site-packages\playwright\_impl\channel_owner.py", line 398, in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+  File "C:\Users\jhonores\AppData\Local\SB_Hermes\venv\Lib\site-packages\playwright\_impl\channel_owner.py", line 387, in finish
+    raise e from None
+  File "C:\Users\jhonores\AppData\Local\SB_Hermes\venv\Lib\site-packages\playwright\_impl\channel_owner.py", line 352, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jhonores\AppData\Local\SB_Hermes\venv\Lib\site-packages\playwright\_impl\utils\zones.py", line 58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.TimeoutError: Page.inner_text: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("#MainContent_UpdatePanel1")
+
