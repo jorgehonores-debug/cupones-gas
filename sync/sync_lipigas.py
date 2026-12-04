@@ -116,17 +116,20 @@ async def resolver_captcha(pg, intentos: int = 3) -> bool:
     return False
 
 
-async def consultar_cupon(pg, codigo: str) -> str:
-    await pg.fill("#MainContent_txtCupon", codigo)
-    await pg.select_option("#MainContent_ddlProductos", PRODUCTO_ID)
-    previo = await pg.inner_text("#MainContent_UpdatePanel1")
-    await pg.click("#btnEnviar")
-    for _ in range(30):
-        await asyncio.sleep(0.5)
-        actual = await pg.inner_text("#MainContent_UpdatePanel1")
-        if actual != previo and len(actual.strip()) > 10:
-            return extraer_estado(actual)
-    return extraer_estado(await pg.inner_text("#MainContent_UpdatePanel1"))
+async def consultar_cupon(pg, codigo: str) -> str | None:
+    try:
+        await pg.fill("#MainContent_txtCupon", codigo, timeout=15000)
+        await pg.select_option("#MainContent_ddlProductos", PRODUCTO_ID, timeout=10000)
+        previo = await pg.inner_text("#MainContent_UpdatePanel1", timeout=15000)
+        await pg.click("#btnEnviar", timeout=15000)
+        for _ in range(30):
+            await asyncio.sleep(0.5)
+            actual = await pg.inner_text("#MainContent_UpdatePanel1", timeout=15000)
+            if actual != previo and len(actual.strip()) > 10:
+                return extraer_estado(actual)
+        return extraer_estado(await pg.inner_text("#MainContent_UpdatePanel1", timeout=15000))
+    except Exception:
+        return None
 
 
 async def sincronizar(solo_disponibles: bool, limite: int | None, manual: bool) -> int:
@@ -171,7 +174,22 @@ async def sincronizar(solo_disponibles: bool, limite: int | None, manual: bool) 
                 continue
             fallos_seguidos = 0
             estado = await consultar_cupon(pg, codigo)
-            res = api_post("lipigas", {"codigo": codigo, "estado": estado})
+            if not estado:
+                fallos_seguidos += 1
+                digo(f"[{idx}/{len(cupones)}] {codigo} -> sin respuesta, se salta")
+                try:
+                    await pg.reload(wait_until="domcontentloaded", timeout=60000)
+                    await pg.wait_for_selector("#btnEnviar", timeout=30000)
+                except Exception:
+                    pass
+                if fallos_seguidos >= 3:
+                    digo("  tres fallos seguidos; se corta aqui.")
+                    break
+                continue
+            try:
+                res = api_post("lipigas", {"codigo": codigo, "estado": estado})
+            except Exception as err:
+                res = {"ok": False, "error": str(err)[:80]}
             resueltos += 1 if res.get("ok") else 0
             digo(f"[{idx}/{len(cupones)}] {codigo} -> {estado[:90]} (api ok={res.get('ok')})")
             await asyncio.sleep(0.8)
