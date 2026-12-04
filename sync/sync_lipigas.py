@@ -153,10 +153,14 @@ async def sincronizar(solo_disponibles: bool, limite: int | None, manual: bool) 
         args += [f"--disable-extensions-except={EXT_DIR}", f"--load-extension={EXT_DIR}"]
 
     async with async_playwright() as p:
-        ctx = await p.chromium.launch_persistent_context(
-            str(PERFIL_DIR), headless=False, locale="es-CL",
-            viewport={"width": 960, "height": 950}, args=args,
-        )
+        try:
+            ctx = await p.chromium.launch_persistent_context(
+                str(PERFIL_DIR), headless=False, locale="es-CL",
+                viewport={"width": 960, "height": 950}, args=args,
+            )
+        except Exception as err:
+            digo(f"No se pudo abrir el navegador (¿otra corrida en curso?): {str(err)[:120]}")
+            return 3
         pg = ctx.pages[0] if ctx.pages else await ctx.new_page()
         await pg.goto(LIPIGAS_URL, wait_until="domcontentloaded", timeout=60000)
         await pg.wait_for_selector("#btnEnviar", timeout=30000)
