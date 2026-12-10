@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Cargar cupones de gas</title>
+<meta name="theme-color" content="#005c43">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --green:#005c43; --green-dark:#003e30; --lime:#c6e300;
+    --ink:#17392f; --muted:#5d7a6e; --line:#dce7e0; --paper:#f3f6f2;
+    --rojo:#b3261e; --rojo-suave:#fdecea; --ambar:#8a6100; --ambar-suave:#fff4d6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:var(--paper);color:var(--ink);
+    max-width:640px;margin:0 auto;padding:16px 16px 40px;font-size:17px;line-height:1.35}
+  button{font-family:inherit;cursor:pointer;border:0}
+  .cab{display:flex;align-items:center;gap:10px;background:var(--green);color:#fff;border-radius:18px;padding:12px 14px;margin-bottom:14px}
+  .cab img{height:34px;border-radius:8px;background:#fff;padding:3px}
+  .cab h1{font-size:1.1rem;font-weight:700}
+  .cab p{font-size:.78rem;opacity:.85}
+  .tarjeta{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+  .tarjeta h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:10px}
+  input[type=password]{width:100%;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:1rem;font-family:inherit}
+  .zona{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:190px;
+    border:3px dashed var(--green);border-radius:22px;background:#fff;color:var(--green);font-weight:800;font-size:1.3rem;cursor:pointer;text-align:center;padding:16px}
+  .zona.sobre{background:#e9f4ef}
+  .zona svg{width:64px;height:64px}
+  .zona small{font-weight:500;color:var(--muted);font-size:.85rem}
+  .btn{width:100%;min-height:64px;border-radius:18px;background:var(--green);color:#fff;font-size:1.2rem;font-weight:800}
+  .btn:disabled{opacity:.45}
+  .btn.plano{background:#fff;color:var(--ink);border:1px solid var(--line);font-size:1rem;min-height:52px;margin-top:8px}
+  .cifras{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .cifra{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+  .cifra b{display:block;font-size:2.4rem;font-weight:800;line-height:1.05}
+  .cifra span{font-size:.85rem;color:var(--muted)}
+  .cifra.ok b{color:var(--green)}
+  .cifra.no b{color:var(--rojo)}
+  .aviso{border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:.95rem}
+  .aviso.error{background:var(--rojo-suave);color:var(--rojo)}
+  .aviso.alerta{background:var(--ambar-suave);color:var(--ambar)}
+  .aviso.bien{background:#e9f4ef;color:var(--green)}
+  .aviso b{display:block;font-size:1.05rem;margin-bottom:2px}
+  .dato{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+  .dato:last-child{border-bottom:0}
+  .dato span{color:var(--muted)}
+  .codigos{font-variant-numeric:tabular-nums;font-size:.85rem;color:var(--muted);line-height:1.6;word-spacing:6px;margin-top:8px}
+  .lote{padding:8px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+  .lote:last-child{border-bottom:0}
+  .lote span{color:var(--muted)}
+  .oculto{display:none}
+  a{color:var(--green)}
+</style>
+</head>
+<body>
+
+<header class="cab">
+  <img src="logo.jpg" alt="Recupac">
+  <div><h1>Cargar cupones de gas</h1><p>Solo administración · PDF de Lipigas</p></div>
+</header>
+
+<section class="tarjeta" id="bloqueClave">
+  <h2>Clave de administración</h2>
+  <input type="password" id="clave" placeholder="Pega aquí la clave (se recuerda en este equipo)" autocomplete="off">
+  <button class="btn plano" id="btnClave">Entrar</button>
+  <div class="aviso error oculto" id="errClave" style="margin-top:10px"></div>
+</section>
+
+<main id="principal" class="oculto">
+  <label class="zona" id="zona" for="archivo">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><path d="M16 6h22l12 12v40H16z"/><path d="M38 6v12h12"/><path d="M32 48V28M24 36l8-8 8 8" stroke-linecap="round"/></svg>
+    SUBIR PDF DE LIPIGAS
+    <small>Toca aquí o arrastra el archivo</small>
+  </label>
+  <input type="file" id="archivo" accept="application/pdf" class="oculto">
+
+  <div id="estado" class="oculto"></div>
+
+  <section id="revision" class="oculto">
+    <div class="cifras">
+      <div class="cifra ok"><b id="nNuevos">0</b><span>cupones nuevos</span></div>
+      <div class="cifra no"><b id="nRepetidos">0</b><span>ya estaban cargados</span></div>
+    </div>
+    <div id="avisos"></div>
+    <div class="tarjeta">
+      <h2>Datos del PDF</h2>
+      <div class="dato"><span>Archivo</span><b id="dArchivo"></b></div>
+      <div class="dato"><span>Factura</span><b id="dFactura"></b></div>
+      <div class="dato"><span>Emisión</span><b id="dEmision"></b></div>
+      <div class="dato"><span>Vencen</span><b id="dVence"></b></div>
+      <div class="dato"><span>Cupones en el PDF</span><b id="dTotal"></b></div>
+      <div class="codigos" id="dCodigos"></div>
+    </div>
+    <button class="btn" id="btnCargar" disabled>CARGAR</button>
+    <button class="btn plano" id="btnOtro">Elegir otro PDF</button>
+  </section>
+
+  <section class="tarjeta" style="margin-top:14px">
+    <h2>Lotes cargados</h2>
+    <div id="lotes"><span style="color:var(--muted)">Cargando…</span></div>
+  </section>
+  <p style="text-align:center;font-size:.8rem;color:var(--muted);margin-top:10px"><a href="./">Ir a la app de cupones</a></p>
+</main>
+
+<script>
+'use strict';
+var API = 'https://script.google.com/macros/s/AKfycbzVnDfBQ37QOxAfA3DH_seBPfouXeCTsbP8GGnnm3zo2RlDtKAyv5YivZiePulcbm6-vQ/exec';
+var K_CLAVE = 'cupones_clave_admin';
+var lote = null;   // lo leído del PDF
+var claveActual = '';
+
+// ---------- lectura del PDF (pura, probada) ----------
+function fechaIso(dd, mm, aaaa) { return aaaa + '-' + mm + '-' + dd; }
+
+// Recibe el texto completo del PDF. Cada cupón trae su código y el número de factura (ambos de 10 dígitos).
+// La factura es el número que se repite en todos los bloques. Los demás son cupones.
+function parsearCupones(texto) {
+  var t = String(texto || '').replace(/\s+/g, ' ');
+  var bloques = (t.match(/v[áa]lido hasta/gi) || []).length;
+  var numeros = t.match(/(?<![\d.])\d{10}(?![\d.])/g) || [];
+  var cuenta = {};
+  numeros.forEach(function (n) { cuenta[n] = (cuenta[n] || 0) + 1; });
+  var factura = '';
+  var mf = t.match(/FACTURA:?\s*(\d{10})/i);
+  var masRepetido = Object.keys(cuenta).sort(function (a, b) { return cuenta[b] - cuenta[a]; })[0] || '';
+  if (bloques > 1 && cuenta[masRepetido] >= bloques) factura = masRepetido;
+  else if (mf) factura = mf[1];
+  else if (numeros.length >= 2) factura = numeros[1];
+  var orden = [], repetidos = [];
+  numeros.forEach(function (n) {
+    if (n === factura) return;
+    if (orden.indexOf(n) === -1) orden.push(n); else if (repetidos.indexOf(n) === -1) repetidos.push(n);
+  });
+  var me = t.match(/FECHA EMISI[ÓO]N:?\s*(\d{2})\.(\d{2})\.(\d{4})/i);
+  var mv = t.match(/v[áa]lido hasta\s*(\d{2})\.(\d{2})\.(\d{4})/i);
+  var mp = t.match(/(1 Carga de Gas[^|]*?)(?= Empresas Lipigas|$)/i);
+  return {
+    cupones: orden, repetidos: repetidos, factura: factura, bloques: bloques,
+    emitido: me ? fechaIso(me[1], me[2], me[3]) : '', vence: mv ? fechaIso(mv[1], mv[2], mv[3]) : '',
+    producto: mp ? mp[1].trim().replace(/\.(?=\S)/g, '. ').replace(/\s+/g, ' ') : '',
+  };
+}
+
+function fechaCl(iso) { return iso ? iso.slice(0, 10).split('-').reverse().join('-') : ''; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+// ---------- API (JSONP) ----------
+var _seq = 0;
+function api(ruta, params) {
+  return new Promise(function (ok, mal) {
+    var nombre = 'cbCarga' + (++_seq);
+    var url = API + '?r=' + ruta + '&ka=' + encodeURIComponent(claveActual) + '&cb=' + nombre;
+    Object.keys(params || {}).forEach(function (k) { url += '&' + k + '=' + encodeURIComponent(params[k]); });
+    var tag = document.createElement('script');
+    var reloj = setTimeout(function () { fin(); mal(new Error('timeout')); }, 60000);
+    function fin() { clearTimeout(reloj); try { delete window[nombre]; } catch (e) { } if (tag.parentNode) tag.parentNode.removeChild(tag); }
+    window[nombre] = function (d) { fin(); ok(d); };
+    tag.onerror = function () { fin(); mal(new Error('red')); };
+    tag.src = url;
+    document.head.appendChild(tag);
+  });
+}
+
+// ---------- pantalla ----------
+function $(id) { return document.getElementById(id); }
+function estado(tipo, html) {
+  var el = $('estado');
+  if (!html) { el.className = 'oculto'; el.innerHTML = ''; return; }
+  el.className = 'aviso ' + tipo; el.innerHTML = html;
+}
+
+function entrar(clave) {
+  claveActual = clave;
+  $('errClave').classList.add('oculto');
+  return api('lotes').then(function (d) {
+    if (!d.ok) { $('errClave').textContent = d.error || 'Clave inválida.'; $('errClave').classList.remove('oculto'); return; }
+    try { localStorage.setItem(K_CLAVE, clave); } catch (e) { }
+    $('bloqueClave').classList.add('oculto');
+    $('principal').classList.remove('oculto');
+    pintaLotes(d.lotes || []);
+  }).catch(function () { $('errClave').textContent = 'Sin conexión.'; $('errClave').classList.remove('oculto'); });
+}
+
+function pintaLotes(lotes) {
+  var c = $('lotes');
+  if (!lotes.length) { c.innerHTML = '<span style="color:var(--muted)">Todavía no se ha cargado ningún lote desde aquí.</span>'; return; }
+  c.innerHTML = lotes.slice().reverse().map(function (l) {
+    return '<div class="lote"><b>' + esc(fechaCl(l.fecha)) + ' · ' + esc(l.nuevos) + ' cupones nuevos</b><br><span>Factura ' +
+      esc(l.factura) + ' · ' + esc(l.archivo) + (Number(l.ya_existian) ? ' · ' + esc(l.ya_existian) + ' ya estaban' : '') + '</span></div>';
+  }).join('');
+}
+
+async function leerPdf(file) {
+  var buf = await file.arrayBuffer();
+  var huellaBuf = await crypto.subtle.digest('SHA-256', buf);
+  var huella = Array.from(new Uint8Array(huellaBuf)).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  var pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  var texto = '';
+  for (var i = 1; i <= pdf.numPages; i++) {
+    var pag = await (await pdf.getPage(i)).getTextContent();
+    texto += ' ' + pag.items.map(function (it) { return it.str; }).join(' ');
+  }
+  return { texto: texto, huella: huella, paginas: pdf.numPages };
+}
+
+async function procesar(file) {
+  if (!file) return;
+  $('revision').classList.add('oculto');
+  $('btnCargar').disabled = true;
+  estado('alerta', 'Leyendo el PDF…');
+  try {
+    var r = await leerPdf(file);
+    var p = parsearCupones(r.texto);
+    if (!p.cupones.length) { estado('error', '<b>No encontré cupones en este PDF.</b>Revisa que sea el PDF de cupones digitales de Lipigas.'); return; }
+    if (!p.vence) { estado('error', '<b>No encontré la fecha de vencimiento.</b>El formato del PDF no es el esperado.'); return; }
+    lote = { archivo: file.name, huella: r.huella, parse: p };
+    estado('alerta', 'Revisando contra los cupones cargados…');
+    var d = await api('cargar', { simular: 1, cods: p.cupones.join(','), factura: p.factura, emitido: p.emitido, vence: p.vence,
+      producto: p.producto, archivo: file.name, huella: r.huella });
+    if (!d.ok) { estado('error', '<b>' + esc(d.error || 'No se pudo revisar.') + '</b>'); return; }
+    estado('', '');
+    mostrarRevision(d, p, file.name);
+  } catch (e) {
+    estado('error', '<b>No se pudo leer el PDF.</b>' + esc(e.message));
+  }
+}
+
+function mostrarRevision(d, p, archivo) {
+  $('nNuevos').textContent = d.nuevos.length;
+  $('nRepetidos').textContent = d.ya_existian.length;
+  $('dArchivo').textContent = archivo;
+  $('dFactura').textContent = p.factura || 'sin factura';
+  $('dEmision').textContent = fechaCl(p.emitido);
+  $('dVence').textContent = fechaCl(p.vence);
+  $('dTotal').textContent = p.cupones.length + (p.bloques && p.bloques !== p.cupones.length + p.repetidos.length ? ' (el PDF trae ' + p.bloques + ' bloques)' : '');
+  $('dCodigos').textContent = p.cupones.join(' ');
+  var av = [];
+  if (d.mismo_pdf) av.push(['error', 'Este PDF ya se cargó', 'Se cargó el ' + fechaCl(d.mismo_pdf.fecha) + ' (' + d.mismo_pdf.archivo + '). No se puede cargar dos veces.']);
+  else if (d.misma_factura) av.push(['alerta', 'La factura ' + d.factura + ' ya tiene un lote cargado', 'Se cargó el ' + fechaCl(d.misma_factura.fecha) + '. Revisa que no sea el mismo lote con otro nombre de archivo.']);
+  if (d.ya_existian.length) av.push(['alerta', d.ya_existian.length + ' cupones ya estaban cargados', 'Se omiten: ' + d.ya_existian.map(function (x) { return x.codigo + ' (' + x.estado.toLowerCase() + ')'; }).join(', ')]);
+  if (p.repetidos.length) av.push(['alerta', 'El PDF repite ' + p.repetidos.length + ' códigos', 'Se cargan una sola vez: ' + p.repetidos.join(', ')]);
+  if (p.vence && p.vence < new Date().toISOString().slice(0, 10)) av.push(['error', 'Estos cupones están vencidos', 'Vencieron el ' + fechaCl(p.vence) + '.']);
+  if (!d.nuevos.length && !d.mismo_pdf) av.push(['error', 'No hay cupones nuevos', 'Todos los cupones de este PDF ya estaban cargados.']);
+  if (d.nuevos.length && !d.mismo_pdf) av.unshift(['bien', d.nuevos.length + ' cupones nuevos listos para cargar', 'Revisa los datos y toca CARGAR.']);
+  $('avisos').innerHTML = av.map(function (a) { return '<div class="aviso ' + a[0] + '"><b>' + esc(a[1]) + '</b>' + esc(a[2]) + '</div>'; }).join('');
+  var puede = d.nuevos.length > 0 && !d.mismo_pdf;
+  $('btnCargar').disabled = !puede;
+  $('btnCargar').textContent = puede ? 'CARGAR ' + d.nuevos.length + ' CUPONES' : 'NADA QUE CARGAR';
+  $('revision').classList.remove('oculto');
+}
+
+async function cargar() {
+  if (!lote) return;
+  var p = lote.parse;
+  if (!confirm('¿Cargar ' + $('nNuevos').textContent + ' cupones nuevos de la factura ' + (p.factura || '') + '?')) return;
+  $('btnCargar').disabled = true;
+  $('btnCargar').textContent = 'Cargando…';
+  try {
+    var d = await api('cargar', { cods: p.cupones.join(','), factura: p.factura, emitido: p.emitido, vence: p.vence,
+      producto: p.producto, archivo: lote.archivo, huella: lote.huella });
+    if (!d.ok) { estado('error', '<b>' + esc(d.error || 'No se pudo cargar.') + '</b>'); $('btnCargar').textContent = 'NO SE CARGÓ'; return; }
+    $('revision').classList.add('oculto');
+    estado('bien', '<b>✔ ' + d.cargados + ' cupones nuevos cargados</b>Ya aparecen en la app de los grueros.' +
+      (d.ya_existian.length ? ' Se omitieron ' + d.ya_existian.length + ' que ya estaban.' : ''));
+    lote = null;
+    var l = await api('lotes');
+    if (l.ok) pintaLotes(l.lotes || []);
+  } catch (e) {
+    estado('error', '<b>Sin conexión.</b>No sé si se cargó: revisa la lista de lotes antes de reintentar.');
+  }
+}
+
+// ---------- eventos ----------
+$('btnClave').addEventListener('click', function () { var c = $('clave').value.trim(); if (c) entrar(c); });
+$('clave').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btnClave').click(); });
+$('archivo').addEventListener('change', function (e) { procesar(e.target.files[0]); e.target.value = ''; });
+$('btnCargar').addEventListener('click', cargar);
+$('btnOtro').addEventListener('click', function () { $('archivo').click(); });
+var zona = $('zona');
+['dragenter', 'dragover'].forEach(function (ev) { zona.addEventListener(ev, function (e) { e.preventDefault(); zona.classList.add('sobre'); }); });
+['dragleave', 'drop'].forEach(function (ev) { zona.addEventListener(ev, function (e) { e.preventDefault(); zona.classList.remove('sobre'); }); });
+zona.addEventListener('drop', function (e) { procesar(e.dataTransfer.files[0]); });
+
+(function () {
+  var c = ''; try { c = localStorage.getItem(K_CLAVE) || ''; } catch (e) { }
+  if (c) entrar(c);
+})();
+</script>
+</body>
+</html>

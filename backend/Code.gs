@@ -8,11 +8,16 @@
  * POST ?r=usar&k=TOKEN    {codigo, grua, sector, quien}
  * POST ?r=liberar&k=TOKEN {codigo, motivo, quien}
  * POST ?r=lipigas&k=TOKEN {codigo, estado}
+ * GET  ?r=cargar&ka=CLAVE_ADMIN&cods=a,b,c&factura=&emitido=&vence=&producto=&archivo=&huella=&simular=1
+ *      Carga un lote nuevo desde el PDF de Lipigas. simular=1 solo clasifica (no escribe).
  *************************************************************/
 
 var HOJA = 'Cupones';
 var HOJA_MAESTRO = 'Maestro';
 var HOJA_MOV = 'Movimientos';
+var HOJA_LOTES = 'Lotes';
+// SHA-256 (hex) de la clave de administración de Jorge. La clave vive en su carpeta privada, nunca en el repo.
+var HUELLA_CLAVE_ADMIN = 'b017ada15c93cbe35e9f3da79b754da41985d40c3245f1d6ad08120c7aaa97c2';
 
 var CABECERA = [
   'codigo', 'producto', 'producto_nombre', 'factura', 'emitido', 'vence',
@@ -323,6 +328,93 @@ function anotarMov_(fecha, codigo, accion, grua, sector, quien) {
   mv.appendRow([fecha, codigo, accion, grua, sector, quien]);
 }
 
+/* ---------------- carga de lotes (solo Jorge) ---------------- */
+
+function sha256Hex_(t) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+}
+
+function esAdmin_(e) {
+  var ka = texto_(e.parameter.ka);
+  return ka.length >= 12 && sha256Hex_(ka) === HUELLA_CLAVE_ADMIN;
+}
+
+function hojaLotes_() {
+  var sh = hoja_(HOJA_LOTES);
+  if (texto_(sh.getRange(1, 1).getValue()) !== 'fecha') {
+    sh.clear();
+    sh.getRange(1, 1, 1, 8).setValues([['fecha', 'archivo', 'huella_pdf', 'factura', 'cupones_pdf', 'nuevos', 'ya_existian', 'codigos']]);
+    sh.setFrozenRows(1);
+    sh.getRange('C:D').setNumberFormat('@');
+  }
+  return sh;
+}
+
+function lotesPrevios_() {
+  var sh = hojaLotes_();
+  var u = sh.getLastRow();
+  if (u < 2) return [];
+  return sh.getRange(2, 1, u - 1, 7).getValues().map(function (f) {
+    return { fecha: f[0] instanceof Date ? f[0].toISOString() : texto_(f[0]), archivo: texto_(f[1]), huella: texto_(f[2]),
+      factura: texto_(f[3]), cupones_pdf: f[4], nuevos: f[5], ya_existian: f[6] };
+  });
+}
+
+function cargarLote_(e) {
+  inicializar_();
+  var cods = texto_(e.parameter.cods).split(',').map(normalizarCodigo_).filter(function (c) { return /^\d{10}$/.test(c); });
+  var factura = normalizarCodigo_(e.parameter.factura);
+  var emitido = texto_(e.parameter.emitido), vence = texto_(e.parameter.vence);
+  var producto = texto_(e.parameter.producto) || PRODUCTO_NOMBRE;
+  var archivo = texto_(e.parameter.archivo), huella = texto_(e.parameter.huella);
+  var simular = texto_(e.parameter.simular) === '1';
+  if (!cods.length) { return falla_('sin_cupones', 'No llegaron códigos de cupón.'); }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(vence)) { return falla_('sin_vencimiento', 'Falta la fecha de vencimiento del lote.'); }
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = hoja_(HOJA);
+    var idx = indiceCodigos_(sh);
+    var vistos = {}, nuevos = [], existentes = [], repetidosPdf = [];
+    cods.forEach(function (c) {
+      if (vistos[c]) { repetidosPdf.push(c); return; }
+      vistos[c] = true;
+      if (idx[c]) {
+        var f = filaAObjeto_(sh.getRange(idx[c], 1, 1, CABECERA.length).getValues()[0]);
+        existentes.push({ codigo: c, estado: f.estado, factura: f.factura });
+      } else { nuevos.push(c); }
+    });
+    var previos = lotesPrevios_();
+    var mismoPdf = previos.filter(function (l) { return huella && l.huella === huella; })[0] || null;
+    var mismaFactura = previos.filter(function (l) { return factura && l.factura === factura; })[0] || null;
+    var res = { ok: true, simulado: simular, cupones_pdf: cods.length, nuevos: nuevos, ya_existian: existentes,
+      repetidos_en_pdf: repetidosPdf, mismo_pdf: mismoPdf, misma_factura: mismaFactura, factura: factura, vence: vence };
+    if (simular) { return json_(res); }
+    if (mismoPdf) { return falla_('pdf_repetido', 'Este PDF ya se cargó el ' + mismoPdf.fecha.slice(0, 10) + '.', res); }
+    if (!nuevos.length) { return falla_('sin_nuevos', 'Todos los cupones de este PDF ya estaban cargados.', res); }
+
+    var filas = nuevos.map(function (c) {
+      var f = new Array(CABECERA.length).fill('');
+      f[0] = c; f[1] = PRODUCTO; f[2] = producto; f[3] = factura; f[4] = emitido; f[5] = vence;
+      f[6] = 'DISPONIBLE'; f[14] = archivo || 'PDF';
+      return f;
+    });
+    var desde = sh.getLastRow() + 1;
+    sh.getRange(desde, 1, filas.length, 1).setNumberFormat('@');
+    sh.getRange(desde, 4, filas.length, 3).setNumberFormat('@');
+    sh.getRange(desde, 1, filas.length, CABECERA.length).setValues(filas);
+    var ahora = new Date();
+    hojaLotes_().appendRow([ahora, archivo, huella, factura, cods.length, nuevos.length, existentes.length, nuevos.join(' ')]);
+    nuevos.forEach(function (c) { anotarMov_(ahora, c, 'cargar', '', '', 'Jorge (lote ' + factura + ')'); });
+    res.cargados = nuevos.length;
+    return json_(res);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /* ---------------- router ---------------- */
 
 function doGet(e) {
@@ -330,7 +422,11 @@ function doGet(e) {
   var cb = texto_(e.parameter.cb);
   _CB = /^[A-Za-z_][A-Za-z0-9_]*$/.test(cb) ? cb : '';
   if (r === 'ping') { return json_({ ok: true, version: 'v1' }); }
-  if (r === 'token') { return json_({ ok: true, token: token_() }); }
+  if (r === 'cargar' || r === 'lotes') {
+    if (!esAdmin_(e)) { return falla_('clave', 'Clave de administración inválida.'); }
+    if (r === 'lotes') { return json_({ ok: true, lotes: lotesPrevios_() }); }
+    return cargarLote_(e);
+  }
   if (!requiereToken_(e)) { return falla_('token', 'Token inválido.'); }
   if (r === 'list') { return listar_(e); }
   if (r === 'cupon') { return cupon_(e); }

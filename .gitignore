@@ -2,3 +2,4 @@ sync/log/
 __pycache__/
 *.pyc
 automatizacion/log/
+tests/fixtures/
