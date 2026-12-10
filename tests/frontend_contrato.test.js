@@ -175,3 +175,15 @@ test('cuenta consumo por semana y mes con la fecha real de canje', () => {
   assert.equal(r.semana, 2); // el 3 (08-12) y el 4 en cola
   assert.equal(r.mes, 3);    // 03-12, 08-12 y el de la cola
 });
+
+test('ningún botón marca un cupón salvo el SÍ de la pregunta', () => {
+  const html = fs.readFileSync(FUENTE, 'utf8');
+  const llamadas = html.match(/confirmarUsado\(actual\)/g) || [];
+  assert.equal(llamadas.length, 1, 'confirmarUsado solo debe llamarse desde btnSi');
+  const bloqueSi = html.slice(html.indexOf("getElementById('btnSi').addEventListener"), html.indexOf("getElementById('btnNo').addEventListener"));
+  assert.match(bloqueSi, /confirmarUsado\(actual\)/);
+  for (const id of ['btnOtro', 'btnListo', 'btnQrCerrar']) {
+    const linea = html.split('\n').find((l) => l.includes(`getElementById('${id}').addEventListener`));
+    assert.doesNotMatch(linea, /confirmarUsado/, id + ' no puede marcar');
+  }
+});

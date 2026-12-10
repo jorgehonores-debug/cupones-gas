@@ -72,6 +72,7 @@
   .pregunta .mini .cod{font-size:1.1rem;font-weight:700;letter-spacing:2px}
   .si-no{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
   .si-no .grande{min-height:150px;font-size:1.7rem}
+  .si-no .grande:disabled{opacity:.35}
   .no{background:#fff;color:var(--rojo);border:3px solid var(--rojo)}
 
   /* ---------- listo ---------- */
@@ -134,16 +135,15 @@
   </div>
   <div class="qr-caja"><div id="qrSvg"></div><div class="cod" id="qrCod"></div></div>
   <div class="acciones">
-    <button class="grande verde" id="btnOtro"><svg class="ico"><use href="#i-mas"/></svg>OTRO</button>
-    <button class="grande lima" id="btnListo"><svg class="ico"><use href="#i-check"/></svg>LISTO</button>
-    <button class="grande gris" id="btnNoUsado"><svg class="ico"><use href="#i-x"/></svg>No lo escanearon</button>
+    <button class="grande verde" id="btnOtro"><svg class="ico"><use href="#i-mas"/></svg>SIGUIENTE</button>
+    <button class="grande lima" id="btnListo"><svg class="ico"><use href="#i-casa"/></svg>TERMINAR</button>
   </div>
 </section>
 
 <!-- 3. Pregunta obligatoria: ¿se usó? -->
 <section class="pantalla" id="pPregunta">
   <div class="pregunta">
-    <h2>¿Se usó este cupón?</h2>
+    <h2>¿El repartidor escaneó este cupón?</h2>
     <div class="mini"><div id="preSvg"></div><div class="cod" id="preCod"></div></div>
     <div class="si-no">
       <button class="grande verde" id="btnSi"><svg class="ico"><use href="#i-check"/></svg>SÍ</button>
@@ -190,6 +190,7 @@ var cupones = [];
 var actual = null;      // código en pantalla
 var enEstaVenta = 0;    // cuántos se marcaron en esta pasada
 var guardando = false;
+var despues = 'fin';    // qué hacer tras responder: 'otro' muestra el siguiente, 'fin' termina
 
 // ---------- utilidades puras (probadas) ----------
 function normalizaCodigo(v) {
@@ -378,8 +379,8 @@ function pintaInicio() {
 }
 
 // Muestra el próximo cupón. Queda anotado como "en pantalla" hasta que se responda.
-function mostrarSiguiente() {
-  var c = siguienteDisponible(cupones, leerCola());
+function mostrarSiguiente(saltar) {
+  var c = siguienteDisponible(cupones, leerCola().concat(saltar ? [saltar] : []));
   if (!c) { terminar(); return; }
   actual = c.codigo;
   fijarPendiente(actual);
@@ -410,16 +411,25 @@ function terminar() {
   ir('pListo');
 }
 
+// Pregunta explícita por cada cupón. Nada se marca sin un SÍ.
+// Los botones se bloquean un momento para que un doble toque no conteste por error.
+function preguntar(cod, luego) {
+  actual = cod;
+  despues = luego;
+  document.getElementById('preSvg').innerHTML = qrSvg(cod);
+  document.getElementById('preCod').textContent = cod;
+  var si = document.getElementById('btnSi'), no = document.getElementById('btnNo');
+  si.disabled = true; no.disabled = true;
+  setTimeout(function () { si.disabled = false; no.disabled = false; }, 1200);
+  ir('pPregunta');
+}
 // Si la app se cerró con un QR en pantalla, lo primero es preguntar.
 function preguntarPendiente() {
   var cod = pendiente();
   if (!cod) return false;
   var c = buscar(cod);
   if (c && c.estado === 'USADO') { fijarPendiente(''); return false; }
-  actual = cod;
-  document.getElementById('preSvg').innerHTML = qrSvg(cod);
-  document.getElementById('preCod').textContent = cod;
-  ir('pPregunta');
+  preguntar(cod, 'fin');
   return true;
 }
 
@@ -477,26 +487,20 @@ document.getElementById('btnUsar').addEventListener('click', function () {
   enEstaVenta = 0;
   mostrarSiguiente();
 });
-document.getElementById('btnOtro').addEventListener('click', function () {
-  confirmarUsado(actual);
-  mostrarSiguiente();
-});
-document.getElementById('btnListo').addEventListener('click', function () {
-  confirmarUsado(actual);
-  terminar();
-});
-document.getElementById('btnNoUsado').addEventListener('click', terminar);
-// La X no deja salir sin responder: pregunta.
-document.getElementById('btnQrCerrar').addEventListener('click', function () {
-  document.getElementById('preSvg').innerHTML = qrSvg(actual);
-  document.getElementById('preCod').textContent = actual;
-  ir('pPregunta');
-});
+// SIGUIENTE, TERMINAR y la X solo preguntan. El cupón se marca únicamente con SÍ.
+document.getElementById('btnOtro').addEventListener('click', function () { preguntar(actual, 'otro'); });
+document.getElementById('btnListo').addEventListener('click', function () { preguntar(actual, 'fin'); });
+document.getElementById('btnQrCerrar').addEventListener('click', function () { preguntar(actual, 'fin'); });
 document.getElementById('btnSi').addEventListener('click', function () {
   confirmarUsado(actual);
-  terminar();
+  if (despues === 'otro') mostrarSiguiente(); else terminar();
 });
-document.getElementById('btnNo').addEventListener('click', terminar);
+document.getElementById('btnNo').addEventListener('click', function () {
+  // NO: el cupón sigue disponible. Si pidió el siguiente, se le muestra otro distinto.
+  var saltar = actual;
+  fijarPendiente('');
+  if (despues === 'otro') mostrarSiguiente(saltar); else terminar();
+});
 document.getElementById('btnListoVolver').addEventListener('click', function () { ir('pInicio'); pintaInicio(); });
 document.getElementById('btnVerUsados').addEventListener('click', function () { pintaUsados(); ir('pUsados'); });
 document.getElementById('btnUsadosVolver').addEventListener('click', function () { ir('pInicio'); pintaInicio(); });
