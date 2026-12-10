@@ -39,10 +39,12 @@ function cargar() {
       getElementById(id) { return (nodos[id] = nodos[id] || elemento()); },
       querySelectorAll() { return []; },
       createElement() { return elemento(); },
+      addEventListener() { },
     },
-    window: {},
+    window: { scrollTo() { } },
+    confirm: () => true,
+    alert: () => { },
     qrcode: () => ({ addData() { }, make() { }, createSvgTag: () => '<svg></svg>' }),
-    Html5Qrcode: function () { },
     prompt: () => '',
   };
   vm.createContext(sandbox);
@@ -125,3 +127,51 @@ test('la URL de la API está configurada', () => {
   assert.match(html, /https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/);
 });
 
+
+test('el próximo cupón es el primero disponible que no esté en la cola', () => {
+  const { api } = cargar();
+  const lista = [
+    { codigo: '1', estado: 'USADO', vence: '2027-11-16' },
+    { codigo: '2', estado: 'DISPONIBLE', vence: '2027-11-16' },
+    { codigo: '3', estado: 'DISPONIBLE', vence: '2027-11-16' },
+  ];
+  assert.equal(api.siguienteDisponible(lista, [], '2026-12-10').codigo, '2');
+  assert.equal(api.siguienteDisponible(lista, ['2'], '2026-12-10').codigo, '3');
+  assert.equal(api.siguienteDisponible(lista, ['2', '3'], '2026-12-10'), null);
+  assert.equal(api.siguienteDisponible([{ codigo: '9', estado: 'DISPONIBLE', vence: '2026-01-01' }], [], '2026-12-10'), null);
+});
+
+test('el contador descuenta al tiro lo que está por guardar', () => {
+  const { api } = cargar();
+  const lista = [
+    { codigo: '1', estado: 'USADO' }, { codigo: '2', estado: 'DISPONIBLE' }, { codigo: '3', estado: 'DISPONIBLE' },
+  ];
+  assert.equal(api.contarDisponibles(lista, []), 2);
+  assert.equal(api.contarDisponibles(lista, ['2']), 1);
+});
+
+test('la app no pide grúa, sector ni nombre', () => {
+  const html = fs.readFileSync(FUENTE, 'utf8');
+  assert.doesNotMatch(html, /id="selGrua"|id="selSector"|id="inpQuien"/);
+});
+
+test('un QR mostrado queda pendiente hasta responder si se usó', () => {
+  const html = fs.readFileSync(FUENTE, 'utf8');
+  assert.match(html, /fijarPendiente\(actual\)/);
+  assert.match(html, /function preguntarPendiente\(\)/);
+});
+
+test('cuenta consumo por semana y mes con la fecha real de canje', () => {
+  const { api } = cargar();
+  const lista = [
+    { codigo: '1', estado: 'USADO', usado_en: '2026-12-09T13:47:00Z', lipigas_estado: 'CANJEADO | Cupon YA FUE canjeado el 03.12.2026' },
+    { codigo: '2', estado: 'USADO', usado_en: '2026-12-09T13:52:00Z', lipigas_estado: 'Cupon YA FUE canjeado el 27.11.2026' },
+    { codigo: '3', estado: 'USADO', usado_en: '2026-12-08T15:00:00', lipigas_estado: '' },
+    { codigo: '4', estado: 'DISPONIBLE' },
+  ];
+  assert.equal(api.fechaUso(lista[0]), '2026-12-03');
+  // jueves 10-12-2026: semana desde el lunes 07-12
+  const r = api.consumo(lista, ['4'], '2026-12-10');
+  assert.equal(r.semana, 2); // el 3 (08-12) y el 4 en cola
+  assert.equal(r.mes, 3);    // 03-12, 08-12 y el de la cola
+});

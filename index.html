@@ -5,179 +5,169 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Cupones de gas · Grúas</title>
 <meta name="theme-color" content="#005c43">
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';document.head.appendChild(s)"></script>
 <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';document.head.appendChild(s)"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --green:#005c43; --green-dark:#003e30; --lime:#c6e300;
-    --ink:#17392f; --muted:#668176; --line:#dce7e0; --paper:#f3f6f2;
-    --rojo:#b3261e; --rojo-suave:#fdecea; --ambar:#8a6100; --ambar-suave:#fff4d6;
+    --ink:#17392f; --muted:#5d7a6e; --line:#dce7e0; --paper:#f3f6f2;
+    --rojo:#b3261e; --rojo-suave:#fdecea;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  body{
-    font-family:'Poppins',Arial,sans-serif;background:var(--paper);color:var(--ink);
-    max-width:760px;margin:0 auto;padding:18px 16px 132px;font-size:16px;line-height:1.4;
-  }
-  header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--green);
-    border-radius:18px;color:#fff;margin-bottom:14px}
-  header img{height:40px;width:auto;border-radius:8px;background:#fff;padding:4px}
-  header .tit{flex:1;min-width:0}
-  header h1{font-size:1.05rem;font-weight:600;letter-spacing:.2px}
-  header p{font-size:.72rem;opacity:.85;margin-top:2px}
-  .chip-app{border:1px solid #ffffff55;border-radius:999px;padding:6px 10px;font-size:.62rem;
-    text-transform:uppercase;letter-spacing:.6px;white-space:nowrap}
+  html,body{height:100%}
+  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:var(--paper);
+    color:var(--ink);max-width:560px;margin:0 auto;font-size:18px;line-height:1.3}
+  button{font-family:inherit;cursor:pointer;border:0}
+  button:active{transform:scale(.97)}
+  svg.ico{display:block}
 
-  .resumen{display:flex;gap:10px;margin-bottom:14px}
-  .caja{flex:1;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
-  .caja b{display:block;font-size:1.5rem;font-weight:700;line-height:1.1}
-  .caja span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
-  .caja.disp b{color:var(--green)}
-  .caja.usado b{color:var(--rojo)}
+  .pantalla{display:none;min-height:100%;padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+    flex-direction:column;gap:14px}
+  .pantalla.on{display:flex}
 
-  .barra{display:flex;gap:8px;margin-bottom:12px}
-  .barra input{flex:1;min-height:52px;border:1px solid var(--line);background:#fff;border-radius:14px;
-    padding:0 16px;font-family:inherit;font-size:1rem;color:var(--ink)}
-  .barra input:focus{outline:2px solid var(--lime);outline-offset:1px}
-  .btn-scan{background:var(--lime);color:var(--green-dark);border:0;border-radius:14px;
-    min-height:52px;padding:0 18px;font-family:inherit;font-weight:600;font-size:.85rem;cursor:pointer}
-  .btn-scan:active{transform:scale(.98)}
+  /* ---------- inicio ---------- */
+  .cab{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.9rem}
+  .cab img{height:34px;border-radius:8px;background:#fff;padding:3px}
+  .quedan{background:#fff;border:1px solid var(--line);border-radius:24px;padding:18px;text-align:center}
+  .quedan b{display:block;font-size:5rem;font-weight:800;line-height:1;color:var(--green)}
+  .quedan span{font-size:1.15rem;color:var(--muted)}
+  .btn-usar{flex:1;min-height:260px;border-radius:32px;background:var(--green);color:#fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    box-shadow:0 10px 30px #005c4340;font-size:2.1rem;font-weight:800;letter-spacing:.5px}
+  .btn-usar svg{width:120px;height:120px}
+  .btn-usar:disabled{background:#9db3aa;box-shadow:none}
+  .consumo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .consumo div{background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px;text-align:center}
+  .consumo b{display:block;font-size:2rem;font-weight:800;color:var(--rojo);line-height:1.1}
+  .consumo span{font-size:.9rem;color:var(--muted)}
+  .link{background:none;color:var(--muted);font-size:1rem;text-decoration:underline;padding:12px;align-self:center}
+  .estado-red{text-align:center;font-size:.95rem;border-radius:14px;padding:10px;display:none}
+  .estado-red.on{display:block}
+  .estado-red.error{background:var(--rojo-suave);color:var(--rojo)}
+  .estado-red.info{background:#e9f4ef;color:var(--green)}
 
-  .aviso{border-radius:14px;padding:12px 14px;font-size:.82rem;margin-bottom:12px;display:none}
-  .aviso.on{display:block}
-  .aviso.error{background:var(--rojo-suave);color:var(--rojo)}
-  .aviso.info{background:var(--ambar-suave);color:var(--ambar)}
+  /* ---------- QR ---------- */
+  .qr-top{display:flex;align-items:center;justify-content:space-between}
+  .qr-top .n{font-size:1.2rem;font-weight:700;color:var(--muted)}
+  .x{width:56px;height:56px;border-radius:50%;background:#fff;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center}
+  .qr-caja{background:#fff;border-radius:24px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:6px;
+    border:3px solid var(--green)}
+  .qr-caja svg{width:min(86vw,420px);height:auto}
+  .qr-caja .cod{font-size:1.5rem;font-weight:700;letter-spacing:3px;font-variant-numeric:tabular-nums}
+  .acciones{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}
+  .grande{min-height:130px;border-radius:24px;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:8px;font-size:1.35rem;font-weight:800}
+  .grande svg{width:56px;height:56px}
+  .verde{background:var(--green);color:#fff}
+  .lima{background:var(--lime);color:var(--green-dark)}
+  .gris{background:#fff;color:var(--rojo);border:2px solid #e4c9c6;min-height:64px;flex-direction:row;font-size:1.1rem;
+    grid-column:1/-1}
+  .gris svg{width:30px;height:30px}
 
-  .grilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-  .cupon{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;
-    display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left;font-family:inherit;color:inherit}
-  .cupon:active{transform:scale(.99)}
-  .cupon .qr{width:100%;aspect-ratio:1;background:#fff;border-radius:10px;overflow:hidden}
-  .cupon .qr svg{width:100%;height:100%;display:block}
-  .cupon .cod{font-size:.92rem;font-weight:600;letter-spacing:1px;font-variant-numeric:tabular-nums}
-  .cupon .pie{display:flex;align-items:center;justify-content:space-between;gap:6px}
-  .cupon.usado{background:#fbfbf9;border-color:#e6ece7}
-  .cupon.usado .qr{opacity:.35}
-  .cupon.usado .cod{text-decoration:line-through;color:var(--muted)}
+  /* ---------- pregunta ---------- */
+  .pregunta{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+  .pregunta h2{font-size:2rem;font-weight:800}
+  .pregunta .mini{background:#fff;border-radius:18px;padding:10px;border:1px solid var(--line)}
+  .pregunta .mini svg{width:150px;height:150px}
+  .pregunta .mini .cod{font-size:1.1rem;font-weight:700;letter-spacing:2px}
+  .si-no{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+  .si-no .grande{min-height:150px;font-size:1.7rem}
+  .no{background:#fff;color:var(--rojo);border:3px solid var(--rojo)}
 
-  .estado{font-size:.6rem;font-weight:600;text-transform:uppercase;letter-spacing:.5px;
-    border-radius:999px;padding:4px 8px;white-space:nowrap}
-  .estado.DISPONIBLE{background:#e9f4ef;color:var(--green)}
-  .estado.USADO{background:var(--rojo-suave);color:var(--rojo)}
-  .estado.VENCIDO{background:#eee;color:#555}
-  .estado.REVISAR{background:var(--ambar-suave);color:var(--ambar)}
+  /* ---------- listo ---------- */
+  .listo{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+  .listo svg{width:170px;height:170px}
+  .listo h2{font-size:2.3rem;font-weight:800;color:var(--green)}
+  .listo p{font-size:1.3rem;color:var(--muted)}
+  .listo .grande{width:100%;min-height:90px}
 
-  h2.sec{font-size:.78rem;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);
-    margin:20px 0 10px;font-weight:600}
-
-  .vacio{background:#fff;border:1px dashed var(--line);border-radius:16px;padding:26px;
-    text-align:center;color:var(--muted);font-size:.85rem}
-
-  .barra-accion{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#ffffffec;
-    backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
-  .barra-accion .inner{max-width:760px;margin:0 auto;display:flex;gap:8px}
-  .tab{flex:1;min-height:52px;border-radius:14px;border:1px solid var(--line);background:#fff;
-    color:var(--muted);font-family:inherit;font-weight:600;font-size:.78rem;cursor:pointer}
-  .tab.on{background:var(--green);border-color:var(--green);color:#fff}
-
-  .hoja{position:fixed;inset:0;z-index:40;display:none;background:#0008}
-  .hoja.on{display:block}
-  .hoja .panel{position:absolute;left:0;right:0;bottom:0;max-height:94vh;overflow:auto;
-    background:var(--paper);border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom));
-    animation:sube .18s ease-out}
-  @keyframes sube{from{transform:translateY(16px);opacity:.7}to{transform:none;opacity:1}}
-  .hoja .cierra{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-  .hoja .cierra b{font-size:.72rem;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
-  .hoja .x{border:0;background:#fff;border:1px solid var(--line);border-radius:999px;
-    width:38px;height:38px;font-size:1.1rem;cursor:pointer;color:var(--ink)}
-  .qr-grande{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;
-    display:flex;justify-content:center;margin-bottom:14px}
-  .qr-grande svg{width:min(62vw,240px);height:auto;display:block}
-  .cod-grande{font-size:1.6rem;font-weight:700;letter-spacing:3px;text-align:center;
-    font-variant-numeric:tabular-nums;margin-bottom:6px}
-  .meta{text-align:center;font-size:.78rem;color:var(--muted);margin-bottom:14px}
-
-  label.campo{display:block;font-size:.7rem;font-weight:600;text-transform:uppercase;
-    letter-spacing:.5px;color:var(--muted);margin:0 0 5px}
-  .campo-caja{margin-bottom:12px}
-  .campo-caja select,.campo-caja input{width:100%;min-height:50px;border:1px solid var(--line);
-    border-radius:12px;padding:0 14px;font-family:inherit;font-size:.95rem;background:#fff;color:var(--ink)}
-  .btn{width:100%;min-height:54px;border:0;border-radius:14px;font-family:inherit;font-weight:600;
-    font-size:.95rem;cursor:pointer;background:var(--green);color:#fff}
-  .btn:disabled{opacity:.55}
-  .btn.lima{background:var(--lime);color:var(--green-dark)}
-  .btn.plano{background:#fff;border:1px solid var(--line);color:var(--ink)}
-  .btn+.btn{margin-top:8px}
-
-  .usado-info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;
-    font-size:.82rem;margin-bottom:12px}
-  .usado-info b{display:block;font-size:.95rem;margin-bottom:2px}
-
-  #lector{width:100%;border-radius:16px;overflow:hidden;background:#000}
-  #lector video{width:100%!important;height:auto!important}
-  .scan-nota{font-size:.78rem;color:var(--muted);text-align:center;margin:10px 0}
-
-  .pie-app{text-align:center;font-size:.68rem;color:var(--muted);margin-top:18px}
-  @media(min-width:620px){ .grilla{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))} }
+  /* ---------- usados ---------- */
+  .fila{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;
+    align-items:center;gap:10px}
+  .fila .d{flex:1;min-width:0}
+  .fila .d b{display:block;font-size:1.05rem;letter-spacing:1px;font-variant-numeric:tabular-nums}
+  .fila .d span{font-size:.85rem;color:var(--muted)}
+  .fila button{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.85rem;color:var(--muted)}
+  .lista{display:flex;flex-direction:column;gap:8px;overflow:auto}
+  .volver{min-height:70px;border-radius:20px;background:var(--green);color:#fff;font-size:1.3rem;font-weight:700;
+    display:flex;align-items:center;justify-content:center;gap:10px}
+  .volver svg{width:34px;height:34px}
 </style>
 </head>
 <body>
 
-<header>
-  <img src="logo.jpg" alt="Recupac">
-  <div class="tit">
-    <h1>Cupones de gas</h1>
-    <p>1 carga de 15 kg · grúas</p>
+<!-- Iconos -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-gas" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round">
+      <path d="M24 8h16v8H24z"/><path d="M20 16h24a6 6 0 0 1 6 6v30a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6V22a6 6 0 0 1 6-6z"/>
+      <path d="M14 30h36M14 44h36"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 64 64"><path d="M12 34l13 13 27-29" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check-circ" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="currentColor"/><path d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 64 64"><path d="M16 16l32 32M48 16L16 48" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></symbol>
+    <symbol id="i-mas" viewBox="0 0 64 64"><path d="M32 12v40M12 32h40" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></symbol>
+    <symbol id="i-casa" viewBox="0 0 64 64"><path d="M8 30L32 10l24 20M16 26v28h32V26" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- 1. Inicio: un solo botón -->
+<section class="pantalla on" id="pInicio">
+  <div class="cab"><img src="logo.jpg" alt="Recupac"><span>Gas grúas · San Bernardo</span></div>
+  <div class="quedan"><b id="nDisp">—</b><span>cupones</span></div>
+  <div class="consumo">
+    <div><b id="nSemana">—</b><span>usados esta semana</span></div>
+    <div><b id="nMes">—</b><span>usados este mes</span></div>
   </div>
-  <span class="chip-app" id="chipTotal">—</span>
-</header>
+  <div class="estado-red" id="aviso"></div>
+  <button class="btn-usar" id="btnUsar" disabled>
+    <svg class="ico"><use href="#i-gas"/></svg>
+    USAR CUPÓN
+  </button>
+  <button class="link" id="btnVerUsados">Ver usados</button>
+</section>
 
-<div class="resumen">
-  <div class="caja disp"><b id="nDisp">—</b><span>Disponibles</span></div>
-  <div class="caja usado"><b id="nUsado">—</b><span>Usados</span></div>
-</div>
-
-<div class="aviso" id="aviso"></div>
-
-<div class="barra" id="barra-busqueda">
-  <input id="busca" type="text" inputmode="numeric" placeholder="Buscar cupón o escanear" autocomplete="off">
-  <button class="btn-scan" id="btnEscanear">Escanear</button>
-</div>
-
-<div id="vistaLista">
-  <h2 class="sec" id="tituloLista">Disponibles</h2>
-  <div class="grilla" id="grilla"></div>
-  <div class="vacio" id="vacioLista" style="display:none">No hay cupones para mostrar.</div>
-</div>
-
-<div id="vistaUsados" style="display:none">
-  <h2 class="sec">Cupones usados</h2>
-  <div class="grilla" id="grillaUsados"></div>
-  <div class="vacio" id="vacioUsados" style="display:none">Todavía nadie ha marcado un cupón.</div>
-</div>
-
-<div class="barra-accion">
-  <div class="inner">
-    <button class="tab on" id="tabLista">Disponibles</button>
-    <button class="tab" id="tabUsados">Usados</button>
+<!-- 2. QR en pantalla para el repartidor -->
+<section class="pantalla" id="pQr">
+  <div class="qr-top">
+    <span class="n" id="qrNum">Cupón 1</span>
+    <button class="x" id="btnQrCerrar" aria-label="Cerrar"><svg class="ico" width="28" height="28"><use href="#i-x"/></svg></button>
   </div>
-</div>
+  <div class="qr-caja"><div id="qrSvg"></div><div class="cod" id="qrCod"></div></div>
+  <div class="acciones">
+    <button class="grande verde" id="btnOtro"><svg class="ico"><use href="#i-mas"/></svg>OTRO</button>
+    <button class="grande lima" id="btnListo"><svg class="ico"><use href="#i-check"/></svg>LISTO</button>
+    <button class="grande gris" id="btnNoUsado"><svg class="ico"><use href="#i-x"/></svg>No lo escanearon</button>
+  </div>
+</section>
 
-<div class="hoja" id="hojaDetalle"><div class="panel">
-  <div class="cierra"><b>Detalle del cupón</b><button class="x" data-cierra>×</button></div>
-  <div id="detalleCuerpo"></div>
-</div></div>
+<!-- 3. Pregunta obligatoria: ¿se usó? -->
+<section class="pantalla" id="pPregunta">
+  <div class="pregunta">
+    <h2>¿Se usó este cupón?</h2>
+    <div class="mini"><div id="preSvg"></div><div class="cod" id="preCod"></div></div>
+    <div class="si-no">
+      <button class="grande verde" id="btnSi"><svg class="ico"><use href="#i-check"/></svg>SÍ</button>
+      <button class="grande no" id="btnNo"><svg class="ico"><use href="#i-x"/></svg>NO</button>
+    </div>
+  </div>
+</section>
 
-<div class="hoja" id="hojaEscaner"><div class="panel">
-  <div class="cierra"><b>Escanear cupón</b><button class="x" data-cierra>×</button></div>
-  <div id="lector"></div>
-  <p class="scan-nota">Apunta al QR del cupón.</p>
-  <button class="btn plano" id="btnCerrarScan">Cerrar</button>
-</div></div>
+<!-- 4. Listo -->
+<section class="pantalla" id="pListo">
+  <div class="listo">
+    <svg class="ico" style="color:var(--green)"><use href="#i-check-circ"/></svg>
+    <h2 id="listoTit">Listo</h2>
+    <p id="listoSub"></p>
+    <button class="grande verde" id="btnListoVolver">OK</button>
+  </div>
+</section>
 
-<p class="pie-app">Planta San Bernardo · datos en línea</p>
+<!-- 5. Usados (para revisar o corregir) -->
+<section class="pantalla" id="pUsados">
+  <div class="cab"><span>Cupones usados</span></div>
+  <div class="lista" id="listaUsados"></div>
+  <button class="volver" id="btnUsadosVolver"><svg class="ico"><use href="#i-casa"/></svg>Volver</button>
+</section>
 
 <script>
 'use strict';
@@ -185,19 +175,21 @@
 // ---------- configuración ----------
 var API = 'https://script.google.com/macros/s/AKfycbzVnDfBQ37QOxAfA3DH_seBPfouXeCTsbP8GGnnm3zo2RlDtKAyv5YivZiePulcbm6-vQ/exec';
 var TOKEN = '0e76022cdb7441a89add0318';
-// Apps Script responde por la sesión de Google del navegador: se fija la cuenta
-// dueña del despliegue para que no dependa de con cuál esté abierto.
 var AUTHUSER = 'jorge.honores@recupac.cl';
-var POLL_MS = 20000;
+var POLL_MS = 30000;
+// La API antigua pide grúa y nombre. Ya no se preguntan: van fijos.
+var GRUA_FIJA = 'Grúas SB';
+var QUIEN_FIJO = 'App grúas';
+
+// Claves en el celular: el cupón que está en pantalla y los que falta guardar.
+var K_PEND = 'cupon_en_pantalla';
+var K_COLA = 'cupones_por_guardar';
 
 // ---------- estado ----------
 var cupones = [];
-var maestro = { gruas: [], sectores: [] };
-var filtro = '';
-var vista = 'lista';
-var lector = null;
-var timer = null;
-var detalleActual = null;
+var actual = null;      // código en pantalla
+var enEstaVenta = 0;    // cuántos se marcaron en esta pasada
+var guardando = false;
 
 // ---------- utilidades puras (probadas) ----------
 function normalizaCodigo(v) {
@@ -235,9 +227,66 @@ function ordenar(lista) {
     return String(a.codigo).localeCompare(String(b.codigo));
   });
 }
+// Próximo cupón para mostrar: disponible, no vencido y que no esté ya en la cola local.
+function siguienteDisponible(lista, excluir, hoy) {
+  var fuera = excluir || [];
+  for (var i = 0; i < lista.length; i++) {
+    var c = lista[i];
+    if (c.estado === 'DISPONIBLE' && !esVencido(c.vence, hoy) && fuera.indexOf(c.codigo) === -1) return c;
+  }
+  return null;
+}
+// Disponibles que ve el gruero: descuenta al tiro lo que está en cola aunque no haya llegado a la planilla.
+function contarDisponibles(lista, cola) {
+  var n = 0, c = cola || [];
+  lista.forEach(function (x) { if (x.estado === 'DISPONIBLE' && c.indexOf(x.codigo) === -1) n++; });
+  return n;
+}
 
-// ---------- API ----------
-// Apps Script no responde CORS desde otro dominio, así que se usa JSONP.
+// Fecha real de uso (aaaa-mm-dd). Si lo detectó Lipigas, vale la fecha de canje del portal.
+function fechaUso(c) {
+  var m = String(c.lipigas_estado || '').match(/canjeado el (\d{2})\.(\d{2})\.(\d{4})/i);
+  if (m) return m[3] + '-' + m[2] + '-' + m[1];
+  if (!c.usado_en) return '';
+  var d = new Date(c.usado_en);
+  if (isNaN(d.getTime())) return String(c.usado_en).slice(0, 10);
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+function hoyLocal() { return fechaUso({ usado_en: new Date().toISOString() }); }
+// Usados en la semana (lunes a domingo) y en el mes de 'hoy'. Lo que está en cola cuenta como hoy.
+function consumo(lista, cola, hoy) {
+  var h = hoy || hoyLocal();
+  var d = new Date(h + 'T12:00:00');
+  var lunes = new Date(d.getTime() - ((d.getDay() + 6) % 7) * 86400000);
+  var ini = lunes.getFullYear() + '-' + ('0' + (lunes.getMonth() + 1)).slice(-2) + '-' + ('0' + lunes.getDate()).slice(-2);
+  var mes = h.slice(0, 7), semana = 0, enMes = 0, c = cola || [];
+  lista.forEach(function (x) {
+    var f = c.indexOf(x.codigo) !== -1 && x.estado !== 'USADO' ? h : (x.estado === 'USADO' ? fechaUso(x) : '');
+    if (!f) return;
+    if (f >= ini && f <= h) semana++;
+    if (f.slice(0, 7) === mes) enMes++;
+  });
+  return { semana: semana, mes: enMes };
+}
+
+// ---------- memoria del celular ----------
+function leerCola() {
+  try { var v = JSON.parse(localStorage.getItem(K_COLA) || '[]'); return Array.isArray(v) ? v.filter(function (x) { return /^\d{10}$/.test(x || ''); }) : []; }
+  catch (e) { return []; }
+}
+function escribirCola(c) { localStorage.setItem(K_COLA, JSON.stringify(c)); }
+function aCola(codigo) {
+  var c = leerCola();
+  if (c.indexOf(codigo) === -1) c.push(codigo);
+  escribirCola(c);
+}
+function quitarDeCola(codigo) { escribirCola(leerCola().filter(function (x) { return x !== codigo; })); }
+function pendiente() { return localStorage.getItem(K_PEND) || ''; }
+function fijarPendiente(codigo) {
+  if (codigo) localStorage.setItem(K_PEND, codigo); else localStorage.removeItem(K_PEND);
+}
+
+// ---------- API (JSONP: Apps Script no responde CORS) ----------
 var _seq = 0;
 function api(ruta, opciones) {
   var op = opciones || {};
@@ -264,259 +313,207 @@ function api(ruta, opciones) {
   });
 }
 
-function aviso(tipo, texto) {
+// Sube la cola de a uno. Si no hay señal, queda guardada en el celular y se reintenta sola.
+function subirCola() {
+  if (guardando) return Promise.resolve();
+  var cola = leerCola();
+  if (!cola.length) { avisoRed(''); return Promise.resolve(); }
+  guardando = true;
+  avisoRed('info', 'Guardando ' + cola.length + '…');
+  var cod = cola[0];
+  return api('usar', { params: { cod: cod, grua: GRUA_FIJA, sector: '', quien: QUIEN_FIJO } }).then(function (d) {
+    // ya_usado también cuenta: alguien (o Lipigas) lo dejó usado antes.
+    if (d.ok || d.codigo_error === 'ya_usado' || d.codigo_error === 'no_encontrado') {
+      quitarDeCola(cod);
+      var c = buscar(cod);
+      if (c) c.estado = 'USADO';
+    } else {
+      throw new Error(d.error || 'error');
+    }
+  }).then(function () {
+    guardando = false;
+    if (leerCola().length) return subirCola();
+    avisoRed('');
+    pintaInicio();
+  }).catch(function () {
+    guardando = false;
+    avisoRed('error', 'Sin señal: ' + leerCola().length + ' por guardar. Se guardan solos.');
+    pintaInicio();
+  });
+}
+
+function avisoRed(tipo, texto) {
   var el = document.getElementById('aviso');
-  if (!texto) { el.className = 'aviso'; el.textContent = ''; return; }
-  el.className = 'aviso on ' + tipo;
+  if (!texto) { el.className = 'estado-red'; el.textContent = ''; return; }
+  el.className = 'estado-red on ' + tipo;
   el.textContent = texto;
 }
 
-// ---------- render ----------
-function qrSvg(codigo, tam) {
+function buscar(codigo) { return cupones.filter(function (x) { return x.codigo === codigo; })[0]; }
+
+// ---------- pantallas ----------
+function ir(id) {
+  ['pInicio', 'pQr', 'pPregunta', 'pListo', 'pUsados'].forEach(function (p) {
+    document.getElementById(p).classList.toggle('on', p === id);
+  });
+  window.scrollTo(0, 0);
+}
+
+function qrSvg(codigo) {
   try {
     var q = qrcode(0, 'M');
     q.addData(codigo);
     q.make();
-    return q.createSvgTag({ cellSize: 3, margin: 1, scalable: true });
+    return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
   } catch (e) { return ''; }
 }
 
-function tarjeta(c) {
-  var b = document.createElement('button');
-  b.className = 'cupon' + (c.estado === 'USADO' ? ' usado' : '');
-  b.type = 'button';
-  b.dataset.codigo = c.codigo;
-  b.innerHTML =
-    '<div class="qr">' + qrSvg(c.codigo) + '</div>' +
-    '<div class="cod">' + esc(c.codigo) + '</div>' +
-    '<div class="pie"><span class="estado ' + esc(c.estado) + '">' + etiquetaEstado(c.estado) + '</span></div>';
-  b.addEventListener('click', function () { abrirDetalle(c.codigo); });
-  return b;
+function pintaInicio() {
+  var n = contarDisponibles(cupones, leerCola());
+  document.getElementById('nDisp').textContent = cupones.length ? n : '—';
+  var u = consumo(cupones, leerCola());
+  document.getElementById('nSemana').textContent = cupones.length ? u.semana : '—';
+  document.getElementById('nMes').textContent = cupones.length ? u.mes : '—';
+  document.getElementById('btnUsar').disabled = !cupones.length || n === 0;
 }
 
-function pintaLista() {
-  var cont = document.getElementById('grilla');
-  var usadosCont = document.getElementById('grillaUsados');
+// Muestra el próximo cupón. Queda anotado como "en pantalla" hasta que se responda.
+function mostrarSiguiente() {
+  var c = siguienteDisponible(cupones, leerCola());
+  if (!c) { terminar(); return; }
+  actual = c.codigo;
+  fijarPendiente(actual);
+  document.getElementById('qrNum').textContent = 'Cupón ' + (enEstaVenta + 1);
+  document.getElementById('qrSvg').innerHTML = qrSvg(actual);
+  document.getElementById('qrCod').textContent = actual;
+  // OTRO solo si queda otro cupón después de este.
+  var resto = contarDisponibles(cupones, leerCola().concat([actual]));
+  document.getElementById('btnOtro').style.visibility = resto > 0 ? 'visible' : 'hidden';
+  ir('pQr');
+}
+
+function confirmarUsado(codigo) {
+  fijarPendiente('');
+  if (!/^\d{10}$/.test(codigo || '')) return;
+  aCola(codigo);
+  enEstaVenta++;
+  subirCola();
+}
+
+function terminar() {
+  actual = null;
+  fijarPendiente('');
+  if (!enEstaVenta) { ir('pInicio'); pintaInicio(); return; }
+  document.getElementById('listoTit').textContent = enEstaVenta === 1 ? '1 cupón usado' : enEstaVenta + ' cupones usados';
+  document.getElementById('listoSub').textContent = 'Quedan ' + contarDisponibles(cupones, leerCola());
+  enEstaVenta = 0;
+  ir('pListo');
+}
+
+// Si la app se cerró con un QR en pantalla, lo primero es preguntar.
+function preguntarPendiente() {
+  var cod = pendiente();
+  if (!cod) return false;
+  var c = buscar(cod);
+  if (c && c.estado === 'USADO') { fijarPendiente(''); return false; }
+  actual = cod;
+  document.getElementById('preSvg').innerHTML = qrSvg(cod);
+  document.getElementById('preCod').textContent = cod;
+  ir('pPregunta');
+  return true;
+}
+
+function pintaUsados() {
+  var cont = document.getElementById('listaUsados');
   cont.replaceChildren();
-  usadosCont.replaceChildren();
-
-  var visibles = cupones.filter(function (c) {
-    return c.estado !== 'USADO' && (!filtro || c.codigo.indexOf(filtro) !== -1);
+  var cola = leerCola();
+  var usados = cupones.filter(function (c) { return c.estado === 'USADO' || cola.indexOf(c.codigo) !== -1; })
+    .sort(function (a, b) { return String(fechaUso(b) || '9').localeCompare(String(fechaUso(a) || '9')); });
+  if (!usados.length) {
+    var v = document.createElement('div'); v.className = 'fila'; v.textContent = 'Todavía no hay cupones usados.';
+    cont.appendChild(v); return;
+  }
+  usados.forEach(function (c) {
+    var f = document.createElement('div');
+    f.className = 'fila';
+    var enCola = cola.indexOf(c.codigo) !== -1;
+    var quien = c.usado_por === 'Lipigas' ? 'Detectado en Lipigas' : (c.usado_por || '');
+    f.innerHTML = '<div class="d"><b>' + esc(c.codigo) + '</b><span>' +
+      (enCola ? 'Guardando…' : esc(fechaUso(c).split('-').reverse().join('-')) + (quien ? ' · ' + esc(quien) : '')) + '</span></div>';
+    if (!enCola && c.usado_por !== 'Lipigas') {
+      var b = document.createElement('button');
+      b.textContent = 'Deshacer';
+      b.addEventListener('click', function () { deshacer(c.codigo); });
+      f.appendChild(b);
+    }
+    cont.appendChild(f);
   });
-  var usados = cupones.filter(function (c) {
-    return c.estado === 'USADO' && (!filtro || c.codigo.indexOf(filtro) !== -1);
-  });
-
-  ordenar(visibles).forEach(function (c) { cont.appendChild(tarjeta(c)); });
-  ordenar(usados).forEach(function (c) { usadosCont.appendChild(tarjeta(c)); });
-
-  document.getElementById('vacioLista').style.display = visibles.length ? 'none' : 'block';
-  document.getElementById('vacioUsados').style.display = usados.length ? 'none' : 'block';
-  document.getElementById('tituloLista').textContent = filtro ? 'Coincidencias' : 'Disponibles';
 }
 
-function pintaCabecera(resumen) {
-  document.getElementById('nDisp').textContent = resumen.disponibles;
-  document.getElementById('nUsado').textContent = resumen.usados;
-  document.getElementById('chipTotal').textContent = resumen.total + ' cupones';
+function deshacer(codigo) {
+  if (!confirm('¿Devolver el cupón ' + codigo + ' a disponibles?')) return;
+  api('liberar', { params: { cod: codigo, motivo: 'Deshecho en la app', quien: QUIEN_FIJO } }).then(function (d) {
+    if (!d.ok) { alert(d.error || 'No se pudo.'); return; }
+    return cargar().then(pintaUsados);
+  }).catch(function () { alert('Sin señal. Intenta de nuevo.'); });
 }
 
 // ---------- carga ----------
-function cargar(silencioso) {
+function cargar() {
   return api('list').then(function (d) {
-    if (!d.ok) { aviso('error', d.error || 'No se pudo leer la lista.'); return; }
+    if (!d.ok) { avisoRed('error', d.error || 'No se pudo leer la lista.'); return; }
     cupones = d.cupones || [];
-    pintaCabecera(d.resumen || { total: 0, disponibles: 0, usados: 0 });
-    pintaLista();
-    if (silencioso) return;
-    aviso('info', 'Actualizado ' + new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }));
-    setTimeout(function () { aviso('', ''); }, 2500);
+    // lo que está en cola ya se cuenta como usado en pantalla
+    pintaInicio();
+    if (document.getElementById('pInicio').classList.contains('on')) preguntarPendiente();
   }).catch(function () {
-    aviso('error', 'Sin conexión. Reintentando…');
+    avisoRed('error', 'Sin señal. Reintentando…');
   });
 }
 
-function cargarMaestro() {
-  return api('meta').then(function (d) {
-    if (d.ok && d.maestro) { maestro = d.maestro; }
-  }).catch(function () { });
-}
-
-// ---------- detalle ----------
-function abrirDetalle(codigo) {
-  var c = cupones.filter(function (x) { return x.codigo === codigo; })[0];
-  if (!c) return;
-  detalleActual = c;
-  var cuerpo = document.getElementById('detalleCuerpo');
-  var html = '';
-  html += '<div class="qr-grande">' + qrSvg(c.codigo) + '</div>';
-  html += '<div class="cod-grande">' + esc(c.codigo) + '</div>';
-  html += '<p class="meta">Vence ' + esc(c.vence.split('-').reverse().join('-')) + ' · factura ' + esc(c.factura) + '</p>';
-
-  if (c.estado === 'USADO') {
-    html += '<div class="usado-info"><b>Usado por ' + esc(c.usado_por || 'sin nombre') + '</b>' +
-      esc(c.grua || 'sin grúa') + (c.sector ? ' · ' + esc(c.sector) : '') + ' · ' + esc(fechaCorta(c.usado_en)) + '</div>';
-    if (c.nota) html += '<p class="meta">' + esc(c.nota) + '</p>';
-    html += '<button class="btn plano" id="btnLiberar">Liberar cupón</button>';
-  } else if (c.estado === 'VENCIDO') {
-    html += '<p class="meta">Cupón vencido el ' + esc(c.vence.split('-').reverse().join('-')) + '. No se puede canjear.</p>';
-  } else {
-    html += '<div class="campo-caja"><label class="campo" for="selGrua">Grúa</label>' +
-      '<select id="selGrua"><option value="">Elige la grúa</option>' +
-      maestro.gruas.map(function (g) { return '<option value="' + esc(g) + '">' + esc(g) + '</option>'; }).join('') +
-      '</select></div>';
-    html += '<div class="campo-caja"><label class="campo" for="selSector">Sector (opcional)</label>' +
-      '<select id="selSector"><option value="">Sin sector</option>' +
-      maestro.sectores.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('') +
-      '</select></div>';
-    html += '<div class="campo-caja"><label class="campo" for="inpQuien">Tu nombre</label>' +
-      '<input id="inpQuien" type="text" autocomplete="name" placeholder="Nombre y apellido" value="' + esc(localStorage.getItem('quien') || '') + '"></div>';
-    html += '<button class="btn" id="btnUsar">Marcar como usado</button>';
-  }
-
-  if (c.lipigas_estado) {
-    html += '<p class="meta">Lipigas: ' + esc(c.lipigas_estado) + '</p>';
-  }
-
-  cuerpo.innerHTML = html;
-  document.getElementById('hojaDetalle').classList.add('on');
-
-  var sel = document.getElementById('selGrua');
-  if (sel) {
-    var guardada = localStorage.getItem('grua') || '';
-    if (guardada) sel.value = guardada;
-  }
-  var bu = document.getElementById('btnUsar');
-  if (bu) bu.addEventListener('click', marcarUsado);
-  var bl = document.getElementById('btnLiberar');
-  if (bl) bl.addEventListener('click', liberar);
-}
-
-function cerrarHojas() {
-  document.getElementById('hojaDetalle').classList.remove('on');
-  document.getElementById('hojaEscaner').classList.remove('on');
-  detenerLector();
-}
-
-// ---------- acciones ----------
-function marcarUsado() {
-  var c = detalleActual;
-  if (!c) return;
-  var grua = document.getElementById('selGrua').value;
-  var sector = document.getElementById('selSector').value;
-  var quien = document.getElementById('inpQuien').value.trim();
-  if (!grua) { aviso('error', 'Elige la grúa antes de marcar.'); return; }
-  if (!quien) { aviso('error', 'Escribe tu nombre antes de marcar.'); return; }
-
-  var btn = document.getElementById('btnUsar');
-  btn.disabled = true;
-  btn.textContent = 'Guardando…';
-
-  api('usar', { params: { cod: c.codigo, grua: grua, sector: sector, quien: quien } }).then(function (d) {
-    if (!d.ok) {
-      aviso('error', d.error || 'No se pudo marcar.');
-      btn.disabled = false;
-      btn.textContent = 'Marcar como usado';
-      if (d.codigo_error === 'ya_usado') { cargar(true); }
-      return;
-    }
-    localStorage.setItem('quien', quien);
-    localStorage.setItem('grua', grua);
-    aviso('info', 'Cupón ' + c.codigo + ' marcado como usado.');
-    setTimeout(function () { aviso('', ''); }, 3000);
-    cerrarHojas();
-    cargar(true);
-  }).catch(function () {
-    aviso('error', 'Sin conexión. No se guardó.');
-    btn.disabled = false;
-    btn.textContent = 'Marcar como usado';
-  });
-}
-
-function liberar() {
-  var c = detalleActual;
-  if (!c) return;
-  var motivo = prompt('Motivo para liberar el cupón (opcional):', '');
-  if (motivo === null) return;
-  api('liberar', { params: { cod: c.codigo, motivo: motivo, quien: localStorage.getItem('quien') || '' } })
-    .then(function (d) {
-      if (!d.ok) { aviso('error', d.error || 'No se pudo liberar.'); return; }
-      cerrarHojas();
-      cargar(true);
-    }).catch(function () { aviso('error', 'Sin conexión. No se guardó.'); });
-}
-
-// ---------- escáner ----------
-function abrirEscaner() {
-  document.getElementById('hojaEscaner').classList.add('on');
-  if (!window.Html5Qrcode) { aviso('error', 'El escáner no cargó. Usa la búsqueda por número.'); return; }
-  lector = new Html5Qrcode('lector', { verbose: false });
-  var config = {
-    fps: 10,
-    qrbox: function (w, h) { var m = Math.floor(Math.min(w, h) * 0.7); return { width: m, height: m }; },
-    videoConstraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
-  };
-  lector.start({ facingMode: 'environment' }, config, alLeer, function () { })
-    .catch(function () {
-      Html5Qrcode.getCameras().then(function (cams) {
-        if (!cams.length) { aviso('error', 'No se encontró cámara.'); return; }
-        lector.start(cams[0].id, config, alLeer, function () { });
-      }).catch(function () { aviso('error', 'No se pudo abrir la cámara.'); });
-    });
-}
-
-function alLeer(texto) {
-  var codigo = normalizaCodigo(texto);
-  detenerLector();
-  document.getElementById('hojaEscaner').classList.remove('on');
-  var c = cupones.filter(function (x) { return x.codigo === codigo; })[0];
-  if (c) { abrirDetalle(codigo); return; }
-  if (codigo.length === 10) {
-    aviso('info', 'Buscando ' + codigo + ' en Lipigas…');
-    api('cupon', { codigo: codigo }).then(function (d) {
-      if (d.ok) { cupones.push(d.cupon); abrirDetalle(codigo); aviso('', ''); }
-      else { aviso('error', 'Ese cupón no está en la lista.'); }
-    }).catch(function () { aviso('error', 'Sin conexión.'); });
-  } else {
-    aviso('error', 'El QR leído no tiene un código de 10 dígitos.');
-  }
-}
-
-function detenerLector() {
-  if (!lector) return;
-  var l = lector; lector = null;
-  l.stop().then(function () { l.clear(); }).catch(function () { });
-}
+// ---------- eventos ----------
+document.getElementById('btnUsar').addEventListener('click', function () {
+  if (preguntarPendiente()) return;
+  enEstaVenta = 0;
+  mostrarSiguiente();
+});
+document.getElementById('btnOtro').addEventListener('click', function () {
+  confirmarUsado(actual);
+  mostrarSiguiente();
+});
+document.getElementById('btnListo').addEventListener('click', function () {
+  confirmarUsado(actual);
+  terminar();
+});
+document.getElementById('btnNoUsado').addEventListener('click', terminar);
+// La X no deja salir sin responder: pregunta.
+document.getElementById('btnQrCerrar').addEventListener('click', function () {
+  document.getElementById('preSvg').innerHTML = qrSvg(actual);
+  document.getElementById('preCod').textContent = actual;
+  ir('pPregunta');
+});
+document.getElementById('btnSi').addEventListener('click', function () {
+  confirmarUsado(actual);
+  terminar();
+});
+document.getElementById('btnNo').addEventListener('click', terminar);
+document.getElementById('btnListoVolver').addEventListener('click', function () { ir('pInicio'); pintaInicio(); });
+document.getElementById('btnVerUsados').addEventListener('click', function () { pintaUsados(); ir('pUsados'); });
+document.getElementById('btnUsadosVolver').addEventListener('click', function () { ir('pInicio'); pintaInicio(); });
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) { subirCola(); cargar(); }
+});
 
 // ---------- arranque ----------
-document.getElementById('busca').addEventListener('input', function (e) {
-  filtro = normalizaCodigo(e.target.value);
-  pintaLista();
-});
-document.getElementById('btnEscanear').addEventListener('click', abrirEscaner);
-document.getElementById('btnCerrarScan').addEventListener('click', function () {
-  document.getElementById('hojaEscaner').classList.remove('on');
-  detenerLector();
-});
-document.getElementById('tabLista').addEventListener('click', function () { cambiarVista('lista'); });
-document.getElementById('tabUsados').addEventListener('click', function () { cambiarVista('usados'); });
-document.querySelectorAll('[data-cierra]').forEach(function (b) { b.addEventListener('click', cerrarHojas); });
-
-function cambiarVista(v) {
-  vista = v;
-  document.getElementById('vistaLista').style.display = v === 'lista' ? 'block' : 'none';
-  document.getElementById('vistaUsados').style.display = v === 'usados' ? 'block' : 'none';
-  document.getElementById('tabLista').classList.toggle('on', v === 'lista');
-  document.getElementById('tabUsados').classList.toggle('on', v === 'usados');
-}
-
-cargarMaestro();
-cargar();
-timer = setInterval(function () {
-  if (!document.hidden && !document.getElementById('hojaDetalle').classList.contains('on')) { cargar(true); }
+// La pregunta del cupón que quedó en pantalla va antes que todo, aunque la lista no haya llegado.
+preguntarPendiente();
+avisoRed('info', 'Cargando…');
+cargar().then(function () { if (!leerCola().length) avisoRed(''); return subirCola(); });
+setInterval(function () {
+  if (document.hidden) return;
+  subirCola();
+  if (document.getElementById('pInicio').classList.contains('on')) cargar();
 }, POLL_MS);
 </script>
 </body>
 </html>
-
-
