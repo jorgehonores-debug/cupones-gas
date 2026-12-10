@@ -32,7 +32,21 @@ const CFG = {
   DIAS_ENTRE_SOLICITUDES: 20,    // tope duro entre dos solicitudes automáticas
   PARA: 'claudio.arriagada@recupac.cl',
   CC: 'daniela.araneda@recupac.cl', // siempre en copia (Jorge, 10-12-2026)
+  ALERTA: 'jorge.honores@recupac.cl', // aviso a Jorge si se bloquea o falla (un correo por bloqueo, uno por día por error)
 };
+
+function alertaDe(motivo) {
+  return {
+    asunto: 'Reposición de gas grúas detenida',
+    cuerpo: [
+      'Hola Jorge,',
+      'La reposición automática de vales de gas se detuvo y no va a pedir nada hasta que la revises.',
+      'Motivo: ' + motivo + '.',
+      'El detalle está en el log de cupones-gas/automatizacion/log. Para reactivarla, revisa Compras y los enviados y después borra el campo bloqueado del estado.',
+      'Saludos,',
+    ].join('\n\n'),
+  };
+}
 
 function correoDe(numero) {
   return {
@@ -58,7 +72,24 @@ async function correr(d) {
   const guardar = () => { if (d.real) d.estado.guardar(e); };
   const ahora = d.ahora();
 
-  if (e.bloqueado) { d.log('BLOQUEADO: ' + e.bloqueado + '. No hago nada hasta que Jorge lo revise.'); return 'bloqueado'; }
+  // Bloquea, guarda y avisa a Jorge UNA vez por bloqueo (se marca antes de enviar: nunca se repite).
+  const bloquear = async (motivo) => {
+    e.bloqueado = motivo;
+    guardar();
+    d.log('BLOQUEADO: ' + motivo);
+    if (!e.alertado) {
+      e.alertado = new Date(ahora).toISOString();
+      guardar();
+      try { await d.alertar(motivo); d.log('Alerta enviada a ' + CFG.ALERTA); } catch (x) { d.log('No se pudo enviar la alerta: ' + x.message); }
+    }
+    return 'bloqueado';
+  };
+
+  if (e.bloqueado) {
+    if (!e.alertado) return await bloquear(e.bloqueado);
+    d.log('BLOQUEADO: ' + e.bloqueado + '. No hago nada hasta que Jorge lo revise.');
+    return 'bloqueado';
+  }
 
   const quedan = await d.disponibles();
   d.log('Cupones disponibles: ' + quedan + ' (umbral ' + CFG.UMBRAL + ')');
@@ -75,20 +106,14 @@ async function correr(d) {
   if (e.ultima && e.ultima.numero && !e.ultima.aviso && !e.ultima.manual) {
     // Ya hubo un intento: no se insiste (podría haber salido igual). Se bloquea.
     if (e.ultima.intento_aviso) {
-      e.bloqueado = 'el correo de la solicitud ' + e.ultima.numero + ' quedó sin confirmar (' + e.ultima.intento_aviso + '). Revisar enviados antes de desbloquear';
-      guardar();
-      d.log('BLOQUEADO: ' + e.bloqueado);
-      return 'bloqueado';
+      return await bloquear('el correo de la solicitud ' + e.ultima.numero + ' quedó sin confirmar (' + e.ultima.intento_aviso + '). Revisar enviados antes de desbloquear');
     }
     return await avisar(d, e, guardar, ahora);
   }
 
   // Intento de creación anterior cortado a mitad: nunca reintentar.
   if (e.ultima && e.ultima.intento_crear && !e.ultima.numero) {
-    e.bloqueado = 'la creación de solicitud del ' + e.ultima.intento_crear + ' no terminó. Revisar Compras (puede haber un borrador) antes de desbloquear';
-    guardar();
-    d.log('BLOQUEADO: ' + e.bloqueado);
-    return 'bloqueado';
+    return await bloquear('la creación de solicitud del ' + e.ultima.intento_crear + ' no terminó. Revisar Compras, puede haber un borrador, antes de desbloquear');
   }
 
   if (!e.armado) { d.log('Ya se pidió en este lote (solicitud ' + (e.ultima && e.ultima.numero) + '). Espero el lote nuevo.'); return 'ya_pedido'; }
@@ -147,7 +172,7 @@ async function avisar(d, e, guardar, ahora) {
   return 'pedido';
 }
 
-module.exports = { correr, CFG, correoDe };
+module.exports = { correr, CFG, correoDe, alertaDe };
 
 // ---------- conexión real (solo al ejecutar por CLI) ----------
 if (require.main === module) {
@@ -213,6 +238,12 @@ if (require.main === module) {
       if (APROBACION.trim().length < 2) throw new Error('Falta CUPONES_APROBACION (aprobación permanente de Jorge).');
       return toolkit().crearSolicitud(prep, { confirmado: true, aprobacion: APROBACION });
     },
+    async alertar(motivo) {
+      const c = alertaDe(motivo);
+      const args = [ENVIAR, '--nuevo-hilo', '--para', CFG.ALERTA, '--asunto', c.asunto, '--cuerpo', c.cuerpo, '--agente', 'cupones-gas-auto'];
+      if (!REAL) args.push('--dry-run');
+      execFileSync(PYTHON, args, { cwd: RAIZ_SB, encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
+    },
     async enviar(numero) {
       const c = correoDe(numero);
       const args = [ENVIAR, '--nuevo-hilo', '--para', CFG.PARA, '--cc', CFG.CC, '--asunto', c.asunto, '--cuerpo', c.cuerpo, '--agente', 'cupones-gas-auto'];
@@ -239,5 +270,13 @@ if (require.main === module) {
   })().catch(e => {
     log('ERROR: ' + (e && e.message) + (e && e.parcial ? ' | parcial: ' + JSON.stringify(e.parcial) : ''));
     process.exitCode = 1;
+    // Error inesperado: un solo correo por día a Jorge (marca antes de enviar).
+    if (REAL) {
+      const marca = path.join(DIR, 'alerta_error_' + hoy() + '.txt');
+      try {
+        fs.writeFileSync(marca, String(e && e.message), { flag: 'wx' });
+        deps.alertar('error inesperado: ' + String(e && e.message).slice(0, 200)).then(() => log('Alerta de error enviada.'), (x) => log('No se pudo enviar la alerta: ' + x.message));
+      } catch (x) { /* ya se avisó hoy */ }
+    }
   });
 }

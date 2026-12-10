@@ -24,6 +24,7 @@ function mundo({ quedan = 7, enCompras = null, fallaCrear = false, fallaEnviar =
       m.creadas.push({ id: 'PAPELSA-' + n, creada: new Date(m.t).toISOString(), estado: 'Pendiente' });
       return { secuencia: n, estado: 'Pendiente', tenencia: 'Comprador' };
     },
+    alertar: async (motivo) => { (m.alertas = m.alertas || []).push(motivo); },
     enviar: async (n) => { m.correos.push(n); if (m.fallaEnviar) throw new Error('smtp'); return { asunto: 'Solicitud ' + n }; },
   };
   m.correr = async (veces = 1) => { for (let i = 0; i < veces; i++) { try { await correr(m.deps); } catch (e) { } m.t += 30 * MIN; } };
@@ -85,4 +86,21 @@ test('el correo no menciona cuántos cupones quedan y lleva copia a Daniela', ()
   assert.doesNotMatch(c.cuerpo, /quedan|cupones\./i);
   assert.equal(CFG.CC, 'daniela.araneda@recupac.cl');
   assert.equal(CFG.PARA, 'claudio.arriagada@recupac.cl');
+});
+
+test('un bloqueo avisa a Jorge una sola vez aunque corra cientos de veces', async () => {
+  const m = mundo({ quedan: 7, fallaCrear: true });
+  await m.correr(500);
+  assert.equal((m.alertas || []).length, 1);
+  const m2 = mundo({ quedan: 7, fallaEnviar: true });
+  await m2.correr(500);
+  assert.equal((m2.alertas || []).length, 1);
+});
+
+test('la alerta va solo a Jorge y respeta su estilo', () => {
+  const { alertaDe } = require('../automatizacion/reponer_cupones.cjs');
+  const c = alertaDe('prueba');
+  assert.equal(CFG.ALERTA, 'jorge.honores@recupac.cl');
+  assert.doesNotMatch(c.cuerpo, /;|—|–/);
+  assert.match(c.cuerpo, /Saludos,$/);
 });
