@@ -95,7 +95,8 @@ function json_(obj) {
 
 function falla_(codigo, mensaje, extra) {
   var o = { ok: false, error: mensaje, codigo_error: codigo };
-  if (extra) { for (var k in extra) { o[k] = extra[k]; } }
+  // extra nunca pisa ok, error ni codigo_error (antes un rechazo con el resultado adjunto salía con ok: true)
+  if (extra) { for (var k in extra) { if (!(k in o)) { o[k] = extra[k]; } } }
   return json_(o);
 }
 

@@ -1,12 +1,12 @@
 'use strict';
-// Lector del PDF de cupones de Lipigas (cargar.html).
+// Lector del PDF de cupones de Lipigas (admin/Pagina.html, antes cargar.html).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'cargar.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'admin', 'Pagina.html'), 'utf8');
 const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
 const fuente = js.slice(js.indexOf('function fechaIso'), js.indexOf('function fechaCl'));
 const ctx = {}; vm.createContext(ctx); vm.runInContext(fuente, ctx);
