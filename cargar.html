@@ -107,6 +107,8 @@
 <script>
 'use strict';
 var API = 'https://script.google.com/macros/s/AKfycbzVnDfBQ37QOxAfA3DH_seBPfouXeCTsbP8GGnnm3zo2RlDtKAyv5YivZiePulcbm6-vQ/exec';
+// Con varias cuentas de Google abiertas, Apps Script falla si no se fija la cuenta del despliegue (igual que index.html).
+var AUTHUSER = 'jorge.honores@recupac.cl';
 var K_CLAVE = 'cupones_clave_admin';
 var lote = null;   // lo leído del PDF
 var claveActual = '';
@@ -151,7 +153,8 @@ var _seq = 0;
 function api(ruta, params) {
   return new Promise(function (ok, mal) {
     var nombre = 'cbCarga' + (++_seq);
-    var url = API + '?r=' + ruta + '&ka=' + encodeURIComponent(claveActual) + '&cb=' + nombre;
+    var url = API + '?r=' + ruta + '&ka=' + encodeURIComponent(claveActual) + '&cb=' + nombre +
+      '&authuser=' + encodeURIComponent(AUTHUSER);
     Object.keys(params || {}).forEach(function (k) { url += '&' + k + '=' + encodeURIComponent(params[k]); });
     var tag = document.createElement('script');
     var reloj = setTimeout(function () { fin(); mal(new Error('timeout')); }, 60000);
